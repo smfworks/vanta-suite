@@ -65,6 +65,18 @@ Core clients, protocols, gateways, and UI stay in the component repositories. Se
 - [`addons/skills/desk-safe-operator/SKILL.md`](addons/skills/desk-safe-operator/SKILL.md): starter skill for the observe, verify, approval-gated act, audit-verify workflow.
 - [`addons/scripts/verify-stack.sh`](addons/scripts/verify-stack.sh): read-only stack check.
 
+## Roadmap (Proposed Components)
+
+Proposed future components are described as draft specs in [`docs/roadmap/`](docs/roadmap/README.md). They are not implemented yet and are not part of the pinned suite.
+
+| Component | Description | Status |
+| --- | --- | --- |
+| [`vanta-guard`](docs/roadmap/vanta-guard.md) | Human-in-the-loop approval overlay and immutable audit log | Draft / Proposed |
+| [`vanta-vault`](docs/roadmap/vanta-vault.md) | Scoped local memory and context engine | Draft / Proposed |
+| [`vanta-web`](docs/roadmap/vanta-web.md) | Sandboxed browser and DOM automation addon | Draft / Proposed |
+| [`vanta-pulse`](docs/roadmap/vanta-pulse.md) | Linux-native event and trigger bus | Draft / Proposed |
+| [`vanta-link`](docs/roadmap/vanta-link.md) | Ambient voice and encrypted remote interface | Draft / Proposed |
+
 ## Continuous integration
 
 Every push and pull request runs:

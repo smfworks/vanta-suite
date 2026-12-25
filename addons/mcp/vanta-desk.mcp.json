@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "vanta-desk": {
+      "command": "vanta-desk",
+      "args": [
+        "mcp",
+        "serve",
+        "--audit-db",
+        "/path/to/vanta-desk-audit.db"
+      ],
+      "comment": "Read-only by default (desk_doctor, desk_audit_verify). Add --allow-observe, --allow-computer, --allow-terminal, or --allow-browser only for scopes the operator intends to grant. Use an absolute path to the vanta-desk binary if it is not on the client PATH."
+    }
+  }
+}

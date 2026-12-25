@@ -1,0 +1,84 @@
+# Vanta AI Agent Suite
+
+**Vanta AI Agent Suite** is the thin composition layer for the Vanta ecosystem. It pins the versions of Vanta components that have been verified to work together, and it ships the installers, service templates, wiring recipes, add-on starter packs, and cross-repo integration tests that connect them.
+
+It does **not** contain core component source code. Each Vanta component stays standalone, with its own repository, releases, and versioned protocol.
+
+## Components
+
+| Component | Repository | Pinned version | Default address | Role |
+| --- | --- | --- | --- | --- |
+| Vanta Prime | [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) | `main` @ `897e55c` (v0.1.0 + Vanta Desk integration) | `127.0.0.1:18789` | Agent runtime, gateway, and Operator Console |
+| Vanta Desk | [smfworks/vanta-desk](https://github.com/smfworks/vanta-desk) | signed release [`v0.1.1`](https://github.com/smfworks/vanta-desk/releases/tag/v0.1.1) @ `0786ad2` | `127.0.0.1:18790` | Cross-platform computer-use engine (`vanta.desk/v1`) |
+| Future Vanta components | — | — | — | Added through [`recipes/adding-a-component.md`](recipes/adding-a-component.md) |
+
+The exact pins, SHA-256 checksums for all six Vanta Desk release targets, ports, protocol versions, and required environment variables live in [`suite.manifest.json`](suite.manifest.json).
+
+## Quickstart (Linux, systemd user services)
+
+```bash
+git clone https://github.com/smfworks/vanta-suite.git
+cd vanta-suite
+
+# See what the installer would do, without changing anything
+./installers/linux-systemd/install-suite.sh --dry-run
+
+# Install the pinned Vanta Desk release and wire Vanta Prime to it
+./installers/linux-systemd/install-suite.sh
+
+# Read-only health and interop check (never prints tokens)
+./addons/scripts/verify-stack.sh
+```
+
+Then open the Vanta Prime Operator Console and go to **Desk** (`http://127.0.0.1:18789/#/activity/desk`).
+
+Vanta Prime itself is installed from its own repository (see its `install.sh`). The suite installer wires an existing Vanta Prime user service to Vanta Desk; it does not replace the Vanta Prime install.
+
+Other platforms:
+
+- macOS: [`installers/macos-launchd/`](installers/macos-launchd/README.md)
+- Containers: [`installers/docker-compose/`](installers/docker-compose/README.md)
+
+## Architecture boundary
+
+`vanta-suite` owns only:
+
+- pinned compatibility manifests
+- stack installers and service templates
+- wiring recipes
+- cross-component add-ons and starter packs
+- cross-repo integration smoke tests
+
+Core clients, protocols, gateways, and UI stay in the component repositories. See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Recipes
+
+- [Vanta Prime + Vanta Desk](recipes/prime-plus-desk.md): end-to-end wiring, the Desk panel, agent-loop tools, approval cards, and audit verification.
+- [Vanta Desk MCP clients](recipes/desk-mcp-clients.md): `vanta-desk mcp serve` over stdio with scoped sessions and approval gates.
+- [Adding a component](recipes/adding-a-component.md): checklist for wiring component #3 and beyond.
+
+## Add-ons
+
+- [`addons/mcp/vanta-desk.mcp.json`](addons/mcp/vanta-desk.mcp.json): MCP server config snippet.
+- [`addons/skills/desk-safe-operator/SKILL.md`](addons/skills/desk-safe-operator/SKILL.md): starter skill for the observe, verify, approval-gated act, audit-verify workflow.
+- [`addons/scripts/verify-stack.sh`](addons/scripts/verify-stack.sh): read-only stack check.
+
+## Continuous integration
+
+Every push and pull request runs:
+
+1. `lint-and-validate`: JSON validation, `shellcheck`, `bash -n`, Docker Compose validation, and `install-suite.sh --dry-run`.
+2. `cross-repo-integration-smoke`: downloads the pinned signed Vanta Desk release, verifies its SHA-256, builds the pinned Vanta Prime commit, starts both on loopback, and runs [`tests/integration-smoke.mjs`](tests/integration-smoke.mjs).
+
+## Uninstall
+
+```bash
+./installers/linux-systemd/uninstall-suite.sh          # keeps the audit database and gateway token file
+./installers/linux-systemd/uninstall-suite.sh --purge  # also removes the audit database and gateway token file
+```
+
+Backups made by the installer are kept in `~/rollback/vanta-suite-<timestamp>/`.
+
+## License
+
+MIT. Copyright (c) 2026 SMF Works. See [LICENSE](LICENSE).

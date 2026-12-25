@@ -1,0 +1,15 @@
+[Unit]
+Description=Vanta Desk loopback gateway (vanta.desk/v1)
+After=default.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/vanta-desk/gateway.env
+ExecStart=%h/.local/bin/vanta-desk serve --bind 127.0.0.1:18790 --audit-db %h/.local/share/vanta-desk/audit.db
+Restart=on-failure
+RestartSec=2
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

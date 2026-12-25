@@ -1,0 +1,43 @@
+# Vanta Prime in a container, wired to Vanta Desk running natively on the host.
+#
+# Vanta Desk must run on the host, not in a container: it captures the screen,
+# reads the accessibility tree, and synthesizes input through the host OS
+# (Wayland portal/PipeWire, X11, macOS TCC-protected APIs, Windows UI Automation).
+# A container cannot reach those host desktop services safely.
+#
+# network_mode: host lets the container reach the host loopback gateway at
+# 127.0.0.1:18790 without exposing either service beyond loopback.
+# Host networking works on Linux Docker Engine. On Docker Desktop (macOS,
+# Windows) host networking is limited; run Vanta Prime natively there instead.
+name: vanta-suite
+
+services:
+  vanta-prime:
+    image: node:22-bookworm
+    network_mode: host
+    working_dir: /opt/vanta-prime
+    volumes:
+      - ${VANTA_PRIME_DIR:?Set VANTA_PRIME_DIR to a checkout of smfworks/vanta-prime at the pinned commit}:/opt/vanta-prime
+      - vanta-prime-home:/var/lib/vanta-prime
+    environment:
+      VANTA_HOME: /var/lib/vanta-prime
+      VANTA_HOST: 127.0.0.1
+      VANTA_PORT: "18789"
+      VANTA_DESK_URL: http://127.0.0.1:18790
+      VANTA_DESK_GATEWAY_TOKEN: ${VANTA_DESK_GATEWAY_TOKEN:?Set VANTA_DESK_GATEWAY_TOKEN in .env to the value from ~/.config/vanta-desk/gateway.env}
+    command:
+      - bash
+      - -lc
+      - |
+        set -euo pipefail
+        corepack enable
+        pnpm install --frozen-lockfile
+        pnpm build
+        if [ ! -s "$$VANTA_HOME/gateway.token" ]; then
+          node packages/cli/dist/bin.js init --home "$$VANTA_HOME"
+        fi
+        exec node packages/cli/dist/bin.js start --foreground --home "$$VANTA_HOME" --host 127.0.0.1 --port 18789
+    restart: unless-stopped
+
+volumes:
+  vanta-prime-home:

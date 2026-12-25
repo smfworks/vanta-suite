@@ -1,0 +1,104 @@
+{
+  "schema": "vanta.suite/v1",
+  "suite": {
+    "name": "Vanta AI Agent Suite",
+    "repository": "smfworks/vanta-suite",
+    "description": "Pinned compatibility manifest for the verified Vanta Prime + Vanta Desk stack."
+  },
+  "verified_at": "2026-12-25",
+  "components": {
+    "vanta-prime": {
+      "repository": "smfworks/vanta-prime",
+      "role": "Agent runtime, gateway, and Operator Console",
+      "source": {
+        "ref": "main",
+        "commit": "897e55c25ad8c6dadc2e77b0f778ad43b5ca4443",
+        "version": "0.1.0",
+        "note": "Includes the Vanta Desk integration (pull requests #75 and #76)."
+      },
+      "bind": "127.0.0.1:18789",
+      "url": "http://127.0.0.1:18789",
+      "console_route": "#/activity/desk",
+      "home_default": "~/.vanta-prime",
+      "gateway_token_file": "~/.vanta-prime/gateway.token",
+      "required_env": [
+        "VANTA_DESK_URL",
+        "VANTA_DESK_GATEWAY_TOKEN"
+      ],
+      "optional_env": [
+        "VANTA_HOME",
+        "VANTA_HOST",
+        "VANTA_PORT",
+        "VANTA_DESK_ALLOW_REMOTE"
+      ],
+      "runtime": {
+        "node": ">=22",
+        "pnpm": ">=9"
+      }
+    },
+    "vanta-desk": {
+      "repository": "smfworks/vanta-desk",
+      "role": "Cross-platform computer-use engine (observe, act, approvals, audit)",
+      "release": {
+        "tag": "v0.1.1",
+        "version": "0.1.1",
+        "commit": "0786ad2641e4523e705cb906aa5b98788e00067d",
+        "signed": true,
+        "base_url": "https://github.com/smfworks/vanta-desk/releases/download/v0.1.1",
+        "checksums_file": "SHA256SUMS.txt"
+      },
+      "protocol": "vanta.desk/v1",
+      "bind": "127.0.0.1:18790",
+      "url": "http://127.0.0.1:18790",
+      "endpoints": {
+        "health": "/healthz",
+        "rpc": "/rpc",
+        "events": "/events",
+        "console": "/"
+      },
+      "required_env": [
+        "VANTA_DESK_GATEWAY_TOKEN"
+      ],
+      "gateway_env_file": "~/.config/vanta-desk/gateway.env",
+      "audit_db": "~/.local/share/vanta-desk/audit.db",
+      "assets": {
+        "x86_64-unknown-linux-gnu": {
+          "file": "vanta-desk-v0.1.1-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "9214fa1b437fa984b49a247106399218b90e13c74ac9f1ad088d6ac698309d99"
+        },
+        "aarch64-unknown-linux-gnu": {
+          "file": "vanta-desk-v0.1.1-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "775fa0855935b7a56494ae7a0937462605490262086cab88c3ea6306a8049b93"
+        },
+        "x86_64-apple-darwin": {
+          "file": "vanta-desk-v0.1.1-x86_64-apple-darwin.tar.gz",
+          "sha256": "6bd4ac25ecac79a4956e1e060fcec889b507331b9250b67a329f49638f035a42"
+        },
+        "aarch64-apple-darwin": {
+          "file": "vanta-desk-v0.1.1-aarch64-apple-darwin.tar.gz",
+          "sha256": "fdaccefe5dcec24f427f2a60468305b3dce8bf75d967e0640ba258086e38d09a"
+        },
+        "x86_64-pc-windows-msvc": {
+          "file": "vanta-desk-v0.1.1-x86_64-pc-windows-msvc.zip",
+          "sha256": "33d8564269381c2496d48318dae7fb2e4242e382d48121b22b25bfacf7114105"
+        },
+        "aarch64-pc-windows-msvc": {
+          "file": "vanta-desk-v0.1.1-aarch64-pc-windows-msvc.zip",
+          "sha256": "e06b03465033c71ed94667818cf07c620d4c9994277b6099dff0af6e26c0d402"
+        }
+      }
+    }
+  },
+  "wiring": [
+    {
+      "from": "vanta-prime",
+      "to": "vanta-desk",
+      "protocol": "vanta.desk/v1",
+      "transport": "loopback HTTP/1.1 + SSE",
+      "url_env": "VANTA_DESK_URL",
+      "token_env": "VANTA_DESK_GATEWAY_TOKEN",
+      "loopback_only": true
+    }
+  ],
+  "future_components": []
+}

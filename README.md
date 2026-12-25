@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/vanta-suite-hero.jpg" alt="Vanta AI Agent Suite" width="100%"></p>
+
 # Vanta AI Agent Suite
 
 **Vanta AI Agent Suite** is the thin composition layer for the Vanta ecosystem. It pins the versions of Vanta components that have been verified to work together, and it ships the installers, service templates, wiring recipes, add-on starter packs, and cross-repo integration tests that connect them.

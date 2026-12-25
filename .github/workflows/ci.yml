@@ -34,6 +34,18 @@ jobs:
           diff -u /tmp/published.txt /tmp/pinned.txt
           echo "Pinned checksums for ${tag} match the published SHA256SUMS.txt"
 
+      - name: Check pinned checksums against the Vanta Guard release SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          tag="$(jq -r '.components["vanta-guard"].release.tag' suite.manifest.json)"
+          base="$(jq -r '.components["vanta-guard"].release.base_url' suite.manifest.json)"
+          curl -fsSL -o /tmp/guard-SHA256SUMS.txt "${base}/SHA256SUMS.txt"
+          cat /tmp/guard-SHA256SUMS.txt
+          jq -r '.components["vanta-guard"].assets[] | "\(.sha256)  \(.file)"' suite.manifest.json | sort > /tmp/guard-pinned.txt
+          sort /tmp/guard-SHA256SUMS.txt > /tmp/guard-published.txt
+          diff -u /tmp/guard-pinned.txt /tmp/guard-published.txt
+          echo "Pinned checksums for Vanta Guard ${tag} match the published SHA256SUMS.txt"
+
       - name: shellcheck and bash -n on all shell scripts
         run: |
           set -euo pipefail
@@ -114,7 +126,8 @@ jobs:
           ./installers/macos-launchd/install-suite.sh --dry-run --skip-desk --no-start
           ./installers/macos-launchd/uninstall-suite.sh --dry-run
           ./installers/macos-launchd/uninstall-suite.sh --dry-run --purge
-          grep -q 'vanta-prime:  v0.1.1' "$RUNNER_TEMP/suite-dry-run.txt" || grep -q 'v0.1.1 @' "$RUNNER_TEMP/suite-dry-run.txt"
+          prime_tag="$(jq -r '.components["vanta-prime"].source.tag' suite.manifest.json)"
+          grep -q "vanta-prime:  ${prime_tag}" "$RUNNER_TEMP/suite-dry-run.txt" || grep -q "${prime_tag} @" "$RUNNER_TEMP/suite-dry-run.txt"
           after="$(mktemp)"
           ls -la "$HOME/.config" "$HOME/Library/LaunchAgents" "$HOME/.local/bin" 2>/dev/null > "$after" || true
           diff -u "$before" "$after"
@@ -218,6 +231,11 @@ jobs:
             echo "desk_base=$(jq -r '.components["vanta-desk"].release.base_url' "$m")"
             echo "desk_asset=$(jq -r '.components["vanta-desk"].assets["x86_64-unknown-linux-gnu"].file' "$m")"
             echo "desk_sha256=$(jq -r '.components["vanta-desk"].assets["x86_64-unknown-linux-gnu"].sha256' "$m")"
+            echo "guard_tag=$(jq -r '.components["vanta-guard"].release.tag' "$m")"
+            echo "guard_version=$(jq -r '.components["vanta-guard"].release.version' "$m")"
+            echo "guard_base=$(jq -r '.components["vanta-guard"].release.base_url' "$m")"
+            echo "guard_asset=$(jq -r '.components["vanta-guard"].assets["x86_64-unknown-linux-gnu"].file' "$m")"
+            echo "guard_sha256=$(jq -r '.components["vanta-guard"].assets["x86_64-unknown-linux-gnu"].sha256' "$m")"
           } >> "$GITHUB_OUTPUT"
 
       - name: Download pinned Vanta Desk release and verify SHA-256
@@ -231,6 +249,18 @@ jobs:
           bin="$(find . -type f -name vanta-desk | head -n 1)"
           install -m 0755 "$bin" "$RUNNER_TEMP/desk/vanta-desk-bin"
           "$RUNNER_TEMP/desk/vanta-desk-bin" version
+
+      - name: Download pinned Vanta Guard release and verify SHA-256
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/guard"
+          cd "$RUNNER_TEMP/guard"
+          curl -fsSL -o "${{ steps.pins.outputs.guard_asset }}" "${{ steps.pins.outputs.guard_base }}/${{ steps.pins.outputs.guard_asset }}"
+          printf '%s  %s\n' "${{ steps.pins.outputs.guard_sha256 }}" "${{ steps.pins.outputs.guard_asset }}" | sha256sum -c -
+          tar -xzf "${{ steps.pins.outputs.guard_asset }}"
+          bin="$(find . -type f -name vanta-guard | head -n 1)"
+          install -m 0755 "$bin" "$RUNNER_TEMP/guard/vanta-guard-bin"
+          "$RUNNER_TEMP/guard/vanta-guard-bin" version
 
       - name: Check out pinned Vanta Prime
         uses: actions/checkout@v4
@@ -255,21 +285,28 @@ jobs:
           token="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
           echo "::add-mask::${token}"
           printf '%s' "${token}" > "$RUNNER_TEMP/desk-token"
-          mkdir -p "$RUNNER_TEMP/desk-data"
+          guard_token="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          printf '%s' "${guard_token}" > "$RUNNER_TEMP/guard-token"
+          chmod 600 "$RUNNER_TEMP/guard-token"
+          mkdir -p "$RUNNER_TEMP/desk-data" "$RUNNER_TEMP/guard-data"
           VANTA_DESK_GATEWAY_TOKEN="${token}" nohup "$RUNNER_TEMP/desk/vanta-desk-bin" serve \
             --bind 127.0.0.1:18790 --audit-db "$RUNNER_TEMP/desk-data/audit.db" \
             > "$RUNNER_TEMP/desk.log" 2>&1 &
+          VANTA_GUARD_TOKEN="${guard_token}" nohup "$RUNNER_TEMP/guard/vanta-guard-bin" serve \
+            --bind 127.0.0.1:18791 --audit-db "$RUNNER_TEMP/guard-data/audit.db" --prompt auto-deny \
+            > "$RUNNER_TEMP/guard.log" 2>&1 &
           export VANTA_HOME="$RUNNER_TEMP/vanta-prime-home"
           cd .ci/vanta-prime
           node packages/cli/dist/bin.js init --home "$VANTA_HOME" > /dev/null
           VANTA_DESK_URL=http://127.0.0.1:18790 VANTA_DESK_GATEWAY_TOKEN="${token}" \
+          VANTA_GUARD_URL=http://127.0.0.1:18791 VANTA_GUARD_TOKEN="${guard_token}" \
             nohup node packages/cli/dist/bin.js start --foreground --home "$VANTA_HOME" --host 127.0.0.1 --port 18789 \
             > "$RUNNER_TEMP/prime.log" 2>&1 &
           for i in $(seq 1 60); do
-            if curl -fsS -o /dev/null http://127.0.0.1:18790/healthz && curl -sS -o /dev/null http://127.0.0.1:18789/; then break; fi
+            if curl -fsS -o /dev/null http://127.0.0.1:18790/healthz && curl -fsS -o /dev/null http://127.0.0.1:18791/healthz && curl -sS -o /dev/null http://127.0.0.1:18789/; then break; fi
             sleep 1
           done
-          ss -ltn | grep -E '127\.0\.0\.1:187(89|90)'
+          ss -ltn | grep -E '127\.0\.0\.1:187(89|90|91)'
 
       - name: Run cross-repo integration smoke test
         env:

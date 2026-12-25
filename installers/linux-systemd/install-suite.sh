@@ -257,3 +257,11 @@ print("desk.doctor OK: version=%s protocol=%s adapter=%s readiness=%s" % (
 ' || die "desk.doctor check failed"
 
 log "Vanta Suite install complete."
+
+if [[ "${SKIP_GUARD}" -eq 0 && -x "${SCRIPT_DIR}/install-guard.sh" ]]; then
+  GUARD_ARGS=(--manifest "${MANIFEST}")
+  [[ "${DRY_RUN}" -eq 1 ]] && GUARD_ARGS+=(--dry-run)
+  [[ "${NO_START}" -eq 1 ]] && GUARD_ARGS+=(--no-start)
+  [[ "${SKIP_VERIFY}" -eq 1 ]] && GUARD_ARGS+=(--skip-verify)
+  "${SCRIPT_DIR}/install-guard.sh" "${GUARD_ARGS[@]}"
+fi

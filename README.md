@@ -10,7 +10,7 @@ It does **not** contain core component source code. Each Vanta component stays s
 
 | Component | Repository | Pinned version | Default address | Role |
 | --- | --- | --- | --- | --- |
-| Vanta Prime | [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) | `main` @ `897e55c` (v0.1.0 + Vanta Desk integration) | `127.0.0.1:18789` | Agent runtime, gateway, and Operator Console |
+| Vanta Prime | [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) | release [`v0.1.0`](https://github.com/smfworks/vanta-prime/releases/tag/v0.1.0) @ `897e55c` | `127.0.0.1:18789` | Agent runtime, gateway, and Operator Console |
 | Vanta Desk | [smfworks/vanta-desk](https://github.com/smfworks/vanta-desk) | signed release [`v0.1.1`](https://github.com/smfworks/vanta-desk/releases/tag/v0.1.1) @ `0786ad2` | `127.0.0.1:18790` | Cross-platform computer-use engine (`vanta.desk/v1`) |
 | Future Vanta components | — | — | — | Added through [`recipes/adding-a-component.md`](recipes/adding-a-component.md) |
 

@@ -11,7 +11,8 @@
       "repository": "smfworks/vanta-prime",
       "role": "Agent runtime, gateway, and Operator Console",
       "source": {
-        "ref": "main",
+        "ref": "v0.1.0",
+        "tag": "v0.1.0",
         "commit": "897e55c25ad8c6dadc2e77b0f778ad43b5ca4443",
         "version": "0.1.0",
         "note": "Includes the Vanta Desk integration (pull requests #75 and #76)."

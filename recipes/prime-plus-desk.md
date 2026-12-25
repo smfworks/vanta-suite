@@ -23,12 +23,12 @@ The browser never receives the Vanta Desk gateway token. Vanta Prime keeps it on
 
 ## 1. Install Vanta Prime
 
-Follow the Vanta Prime README to install it from [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) at commit `897e55c25ad8c6dadc2e77b0f778ad43b5ca4443`, including its `systemd --user` unit if you use one.
+Follow the Vanta Prime README to install it from [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) at release tag `v0.1.0` (commit `897e55c25ad8c6dadc2e77b0f778ad43b5ca4443`), including its `systemd --user` unit if you use one.
 
 ```bash
 git clone https://github.com/smfworks/vanta-prime.git
 cd vanta-prime
-git checkout 897e55c25ad8c6dadc2e77b0f778ad43b5ca4443
+git checkout v0.1.0
 ./install.sh --install-systemd
 vanta init
 ```

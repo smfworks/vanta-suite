@@ -46,7 +46,8 @@ tests/                       Manifest validation and cross-repo integration smok
 
 | Field | Meaning |
 | --- | --- |
-| `components.vanta-prime.source.commit` | Exact Vanta Prime commit verified with the pinned Vanta Desk release |
+| `components.vanta-prime.source.tag` | Vanta Prime release tag verified with the pinned Vanta Desk release |
+| `components.vanta-prime.source.commit` | Exact Vanta Prime commit the release tag points to |
 | `components.vanta-desk.release.tag` | Signed Vanta Desk release |
 | `components.vanta-desk.release.commit` | Commit the signed tag points to |
 | `components.vanta-desk.assets.*.sha256` | Expected SHA-256 of each release archive, taken from the release `SHA256SUMS.txt` |

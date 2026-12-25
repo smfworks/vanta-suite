@@ -18,6 +18,7 @@ MANIFEST="${VANTA_SUITE_MANIFEST:-${SUITE_ROOT}/suite.manifest.json}"
 DRY_RUN=0
 NO_START=0
 SKIP_VERIFY=0
+SKIP_GUARD=0
 
 BIN_DIR="${HOME}/.local/bin"
 BIN_PATH="${BIN_DIR}/vanta-desk"
@@ -49,6 +50,7 @@ while [[ $# -gt 0 ]]; do
     --dry-run) DRY_RUN=1; shift ;;
     --no-start) NO_START=1; shift ;;
     --skip-verify) SKIP_VERIFY=1; shift ;;
+    --skip-guard) SKIP_GUARD=1; shift ;;
     --manifest) [[ $# -ge 2 ]] || die "--manifest needs a path"; MANIFEST="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) usage >&2; die "unknown option: $1" ;;

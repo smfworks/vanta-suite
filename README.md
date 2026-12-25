@@ -75,7 +75,7 @@ Core clients, protocols, gateways, and UI stay in the component repositories. Se
 
 ## Recipes
 
-- [Vanta Prime + Vanta Desk](recipes/prime-plus-desk.md): end-to-end wiring, the Desk panel, agent-loop tools, approval cards, and audit verification.
+- [Vanta Prime + Vanta Desk](recipes/prime-plus-desk.md` / `recipes/prime-desk-guard.md): end-to-end wiring, the Desk panel, agent-loop tools, approval cards, and audit verification.
 - [Vanta Desk MCP clients](recipes/desk-mcp-clients.md): `vanta-desk mcp serve` over stdio with scoped sessions and approval gates.
 - [Adding a component](recipes/adding-a-component.md): checklist for wiring component #3 and beyond.
 

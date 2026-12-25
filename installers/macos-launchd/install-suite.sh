@@ -22,6 +22,7 @@ MANIFEST="${VANTA_SUITE_MANIFEST:-${SUITE_ROOT}/suite.manifest.json}"
 DRY_RUN=0
 NO_START=0
 SKIP_DESK=0
+SKIP_GUARD=0
 SKIP_PRIME=0
 PRIME_ARGS=()
 
@@ -60,6 +61,7 @@ while [[ $# -gt 0 ]]; do
     --dry-run) DRY_RUN=1; PRIME_ARGS+=("--dry-run"); shift ;;
     --no-start) NO_START=1; PRIME_ARGS+=("--no-start"); shift ;;
     --skip-desk) SKIP_DESK=1; shift ;;
+    --skip-guard) SKIP_GUARD=1; shift ;;
     --skip-prime) SKIP_PRIME=1; shift ;;
     --skip-build|--restart) PRIME_ARGS+=("$1"); shift ;;
     --prime-dir) [[ $# -ge 2 ]] || die "--prime-dir needs a path"; PRIME_ARGS+=("--prime-dir" "$2"); shift 2 ;;
@@ -285,6 +287,15 @@ if [[ "${SKIP_DESK}" -eq 1 ]]; then
   log "Skipping Vanta Desk (--skip-desk)"
 else
   install_desk
+fi
+
+if [[ "${SKIP_GUARD}" -eq 1 ]]; then
+  log "Skipping Vanta Guard (--skip-guard)"
+elif [[ -x "${SCRIPT_DIR}/install-guard.sh" ]]; then
+  GUARD_ARGS=(--manifest "${MANIFEST}")
+  [[ "${DRY_RUN}" -eq 1 ]] && GUARD_ARGS+=(--dry-run)
+  [[ "${NO_START}" -eq 1 ]] && GUARD_ARGS+=(--no-start)
+  "${SCRIPT_DIR}/install-guard.sh" "${GUARD_ARGS[@]}"
 fi
 
 if [[ "${SKIP_PRIME}" -eq 1 ]]; then

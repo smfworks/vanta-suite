@@ -12,6 +12,7 @@ NODE_BIN="__NODE__"
 PRIME_DIR="__PRIME_DIR__"
 PRIME_HOME="${VANTA_HOME:-${HOME}/.vanta-prime}"
 DESK_ENV_FILE="${HOME}/.config/vanta-desk/gateway.env"
+GUARD_ENV_FILE="${HOME}/.config/vanta-guard/guard.env"
 
 PATH="$(dirname "${NODE_BIN}"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export PATH
@@ -26,6 +27,17 @@ if [ -r "${DESK_ENV_FILE}" ]; then
     # VANTA_DESK_TOKEN is accepted by Vanta Prime as a fallback name.
     VANTA_DESK_TOKEN="${VANTA_DESK_TOKEN:-${VANTA_DESK_GATEWAY_TOKEN}}"
     export VANTA_DESK_URL VANTA_DESK_TOKEN
+  fi
+fi
+
+if [ -r "${GUARD_ENV_FILE}" ]; then
+  set -a
+  # shellcheck source=/dev/null
+  . "${GUARD_ENV_FILE}"
+  set +a
+  if [ -n "${VANTA_GUARD_TOKEN:-}" ]; then
+    VANTA_GUARD_URL="${VANTA_GUARD_URL:-http://127.0.0.1:18791}"
+    export VANTA_GUARD_URL VANTA_GUARD_TOKEN
   fi
 fi
 

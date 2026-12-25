@@ -220,7 +220,44 @@ if (Test-Path -LiteralPath `$envFile) {
         if (-not `$env:VANTA_DESK_TOKEN) { `$env:VANTA_DESK_TOKEN = `$env:VANTA_DESK_GATEWAY_TOKEN }
     }
 }
-`$env:VANTA_HOST = '127.0.0.1'
+`$guardEnvFile = Join-Path $env:USERPROFILE '.config\vanta-guard\guard.env'
+if (Test-Path -LiteralPath $guardEnvFile) {
+    foreach ($line in Get-Content -LiteralPath $guardEnvFile) {
+        if ($line -match '^VANTA_GUARD_TOKEN=(.+)
+`$env:VANTA_PORT = '18789'
+`$logDir = Join-Path `$env:USERPROFILE '.local\state\vanta-suite'
+New-Item -ItemType Directory -Force -Path `$logDir | Out-Null
+& `$node (Join-Path `$primeDir 'packages\cli\dist\bin.js') start --foreground --home `$primeHome --host 127.0.0.1 --port 18789 *>> (Join-Path `$logDir 'vanta-prime.log')
+exit `$LASTEXITCODE
+"@
+if (Test-Path -LiteralPath $Paths.PrimeWrapper) {
+    Backup-VantaPath -Path $Paths.PrimeWrapper -Name 'run-vanta-prime.ps1' -RollbackDir $RollbackDir -DryRun $false
+}
+Write-VantaTextFile -Path $Paths.PrimeWrapper -Content ($Wrapper + "`n")
+Write-VantaLog "Wrote $($Paths.PrimeWrapper)"
+
+# ---------------------------------------------------------------- task
+Register-VantaScheduledTask -Name $TaskName -Wrapper $Paths.PrimeWrapper -Description 'Vanta Prime loopback gateway (127.0.0.1:18789)'
+Write-VantaLog "Registered Scheduled Task '$TaskName'"
+
+if ($NoStart) {
+    Write-VantaLog "Skipped starting '$TaskName' (-NoStart)"
+    return
+}
+Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+Start-ScheduledTask -TaskName $TaskName
+if (-not (Wait-VantaHttp -Url 'http://127.0.0.1:18789/health' -Seconds 90)) {
+    throw "Vanta Prime did not answer http://127.0.0.1:18789/health (see $($Paths.LogDir)\vanta-prime.log)"
+}
+Write-VantaLog 'http://127.0.0.1:18789/health OK'
+Write-VantaLog 'Vanta Prime install complete. Operator Console: http://127.0.0.1:18789/#/activity/desk'
+) {
+            $env:VANTA_GUARD_TOKEN = $Matches[1].Trim()
+            if (-not $env:VANTA_GUARD_URL) { $env:VANTA_GUARD_URL = 'http://127.0.0.1:18791' }
+        }
+    }
+}
+$env:VANTA_HOST = '127.0.0.1'
 `$env:VANTA_PORT = '18789'
 `$logDir = Join-Path `$env:USERPROFILE '.local\state\vanta-suite'
 New-Item -ItemType Directory -Force -Path `$logDir | Out-Null

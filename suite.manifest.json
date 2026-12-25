@@ -3,7 +3,7 @@
   "suite": {
     "name": "Vanta AI Agent Suite",
     "repository": "smfworks/vanta-suite",
-    "description": "Pinned compatibility manifest for the verified Vanta Prime + Vanta Desk stack."
+    "description": "Pinned compatibility manifest for the verified Vanta Prime + Vanta Desk + Vanta Guard stack."
   },
   "verified_at": "2026-12-25",
   "components": {
@@ -11,11 +11,11 @@
       "repository": "smfworks/vanta-prime",
       "role": "Agent runtime, gateway, and Operator Console",
       "source": {
-        "ref": "v0.1.1",
-        "tag": "v0.1.1",
-        "commit": "f1f34bd65e6939dbc1e14666a8aba0abad37faa7",
-        "version": "0.1.1",
-        "note": "Includes the Vanta Desk integration and cross-platform support for macOS and Windows."
+        "ref": "v0.1.2",
+        "tag": "v0.1.2",
+        "commit": "4fef116e014982f8c40f5592993fcf4a1c59f488",
+        "version": "0.1.2",
+        "note": "Includes the fail-closed Vanta Guard interceptor, Vanta Desk integration, and cross-platform support for Linux, macOS, and Windows."
       },
       "bind": "127.0.0.1:18789",
       "url": "http://127.0.0.1:18789",
@@ -30,7 +30,10 @@
         "VANTA_HOME",
         "VANTA_HOST",
         "VANTA_PORT",
-        "VANTA_DESK_ALLOW_REMOTE"
+        "VANTA_DESK_ALLOW_REMOTE",
+        "VANTA_GUARD_URL",
+        "VANTA_GUARD_TOKEN",
+        "VANTA_GUARD_SOCKET"
       ],
       "runtime": {
         "node": ">=22",
@@ -88,6 +91,59 @@
           "sha256": "e06b03465033c71ed94667818cf07c620d4c9994277b6099dff0af6e26c0d402"
         }
       }
+    },
+    "vanta-guard": {
+      "repository": "smfworks/vanta-guard",
+      "role": "Human-in-the-loop approval overlay, global kill switch, and hash-chained audit log",
+      "release": {
+        "tag": "v0.1.0",
+        "version": "0.1.0",
+        "commit": "36d6323617d82c554a67e27d228f713e2ab73a11",
+        "signed": true,
+        "base_url": "https://github.com/smfworks/vanta-guard/releases/download/v0.1.0",
+        "checksums_file": "SHA256SUMS.txt"
+      },
+      "protocol": "vanta.guard/v1",
+      "bind": "127.0.0.1:18791",
+      "url": "http://127.0.0.1:18791",
+      "endpoints": {
+        "health": "/healthz",
+        "rpc": "/rpc"
+      },
+      "required_env": [
+        "VANTA_GUARD_TOKEN"
+      ],
+      "optional_env": [
+        "VANTA_GUARD_SOCKET"
+      ],
+      "guard_env_file": "~/.config/vanta-guard/guard.env",
+      "audit_db": "~/.local/share/vanta-guard/audit.db",
+      "assets": {
+        "x86_64-unknown-linux-gnu": {
+          "file": "vanta-guard-v0.1.0-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "2644af5e3a9170a23349fa63f4b3146e60ecb494cdc86b948188764b97066e2c"
+        },
+        "aarch64-unknown-linux-gnu": {
+          "file": "vanta-guard-v0.1.0-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "727f4a8c4a2922ec663ffa6fe009a7979905ea40f3b817e076f95ec3c37e85b1"
+        },
+        "x86_64-apple-darwin": {
+          "file": "vanta-guard-v0.1.0-x86_64-apple-darwin.tar.gz",
+          "sha256": "7f45b6f1b3de187ce3ce850973258e396ceea9064983ee39cd2cdf62134acf45"
+        },
+        "aarch64-apple-darwin": {
+          "file": "vanta-guard-v0.1.0-aarch64-apple-darwin.tar.gz",
+          "sha256": "bb27fe2e9b2eabeeb59051840a732a58dba9b6b8e64ac8d42d19ea620512e79b"
+        },
+        "x86_64-pc-windows-msvc": {
+          "file": "vanta-guard-v0.1.0-x86_64-pc-windows-msvc.zip",
+          "sha256": "157025b2d871a46fccd9ab3b8d70e8ff69a74e56cfd0a83c4710ad713cb74c53"
+        },
+        "aarch64-pc-windows-msvc": {
+          "file": "vanta-guard-v0.1.0-aarch64-pc-windows-msvc.zip",
+          "sha256": "1ad96aabd5b8ef3c0de5af5bd20bed4d1049e7e22ccd13d2249c2ea7f9faafe8"
+        }
+      }
     }
   },
   "wiring": [
@@ -98,6 +154,16 @@
       "transport": "loopback HTTP/1.1 + SSE",
       "url_env": "VANTA_DESK_URL",
       "token_env": "VANTA_DESK_GATEWAY_TOKEN",
+      "loopback_only": true
+    },
+    {
+      "from": "vanta-prime",
+      "to": "vanta-guard",
+      "protocol": "vanta.guard/v1",
+      "transport": "loopback HTTP/1.1 or Unix domain socket",
+      "url_env": "VANTA_GUARD_URL",
+      "token_env": "VANTA_GUARD_TOKEN",
+      "socket_env": "VANTA_GUARD_SOCKET",
       "loopback_only": true
     }
   ],

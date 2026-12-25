@@ -56,3 +56,7 @@ tests/                       Manifest validation and cross-repo integration smok
 | `components.vanta-desk.protocol` | Protocol version spoken between the components |
 
 When a component releases a new version, update the pin in a pull request and let the cross-repo smoke test confirm the combination before merging.
+
+## Vanta Guard (`vanta.guard/v1`, `127.0.0.1:18791`)
+
+Vanta Guard runs as a loopback-only approval daemon (`127.0.0.1:18791` with bearer token `VANTA_GUARD_TOKEN`, or an optional `0600` Unix domain socket via `VANTA_GUARD_SOCKET`). When configured in Vanta Prime (`v0.1.2+`), elevated and approval-required actions synchronously call `guard.approve` and fail closed (`DENY`) on misconfiguration, transport errors, auth failures, or timeouts. Every decision and tool outcome is recorded in a SHA-256 hash-chained SQLite WAL audit log.

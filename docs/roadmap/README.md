@@ -2,10 +2,11 @@
 
 This directory holds the proposed future components of the **Vanta AI Agent Suite**. Each document is a draft software requirements specification (SRS). Nothing here is implemented or released yet, and none of these components is part of the pinned suite in [`suite.manifest.json`](../../suite.manifest.json).
 
-Today the suite composes two components:
+Today the suite composes three pinned components:
 
 - **Vanta Prime** (`vanta-prime`): the agent runtime, gateway, and Operator Console. It is the control plane, with a deny-by-default capability policy.
 - **Vanta Desk** (`vanta-desk`): the cross-platform computer-use engine that observes and acts on the desktop.
+- **Vanta Guard** (`vanta-guard`): the human-in-the-loop approval overlay, global kill switch, and hash-chained audit log (shipped and pinned in `suite.manifest.json`).
 - **Vanta Suite** (`vanta-suite`): the thin composition layer that pins verified versions and ships the installers, wiring recipes, and cross-repo integration tests.
 
 The proposed components plug into that same structure. Each one would be a standalone component with its own repository and releases, wired in through `vanta-suite` using the checklist in [`recipes/adding-a-component.md`](../../recipes/adding-a-component.md).
@@ -14,7 +15,7 @@ The proposed components plug into that same structure. Each one would be a stand
 
 | Component | Description | Status | Spec |
 | --- | --- | --- | --- |
-| `vanta-guard` | Human-in-the-loop approval overlay and immutable, hash-chained audit log for actions outside an agent's pre-approved capabilities. | Draft / Proposed | [vanta-guard.md](vanta-guard.md) |
+| `vanta-guard` | Human-in-the-loop approval overlay and immutable, hash-chained audit log for actions outside an agent's pre-approved capabilities. | **Shipped** (`v0.1.0`, [smfworks/vanta-guard](https://github.com/smfworks/vanta-guard)) | [vanta-guard.md](vanta-guard.md) |
 | `vanta-vault` | Scoped, local-first memory and context engine with capability-scoped memory namespaces. | Draft / Proposed | [vanta-vault.md](vanta-vault.md) |
 | `vanta-web` | Sandboxed browser and DOM automation addon with isolated profiles and deny-by-default network allowlists. | Draft / Proposed | [vanta-web.md](vanta-web.md) |
 | `vanta-pulse` | Linux-native event and trigger bus for filesystem, timer, D-Bus, and local webhook events. | Draft / Proposed | [vanta-pulse.md](vanta-pulse.md) |

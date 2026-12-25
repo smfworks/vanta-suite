@@ -17,6 +17,7 @@ param(
     [switch]$DryRun,
     [switch]$NoStart,
     [switch]$SkipDesk,
+    [switch]$SkipGuard,
     [switch]$SkipPrime,
     [switch]$SkipBuild,
     [string]$PrimeDir,
@@ -37,6 +38,12 @@ if ($SkipDesk) {
     Write-Output 'Skipping Vanta Desk (-SkipDesk)'
 } else {
     & (Join-Path $PSScriptRoot 'install-desk.ps1') @common
+}
+
+if ($SkipGuard) {
+    Write-Output 'Skipping Vanta Guard (-SkipGuard)'
+} else {
+    & (Join-Path $PSScriptRoot 'install-guard.ps1') @common
 }
 
 if ($SkipPrime) {

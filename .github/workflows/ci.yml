@@ -275,20 +275,25 @@ jobs:
         env:
           VANTA_DESK_URL: http://127.0.0.1:18790
           VANTA_PRIME_URL: http://127.0.0.1:18789
+          VANTA_GUARD_URL: http://127.0.0.1:18791
           VANTA_DESK_EXPECTED_VERSION: ${{ steps.pins.outputs.desk_version }}
+          VANTA_GUARD_EXPECTED_VERSION: ${{ steps.pins.outputs.guard_version }}
         run: |
           set -euo pipefail
           VANTA_DESK_GATEWAY_TOKEN="$(cat "$RUNNER_TEMP/desk-token")" \
+          VANTA_GUARD_TOKEN="$(cat "$RUNNER_TEMP/guard-token")" \
           VANTA_PRIME_TOKEN_FILE="$RUNNER_TEMP/vanta-prime-home/gateway.token" \
             node tests/integration-smoke.mjs
 
       - name: Run read-only stack verification script
         env:
           VANTA_DESK_URL: http://127.0.0.1:18790
+          VANTA_GUARD_URL: http://127.0.0.1:18791
           VANTA_PRIME_URL: http://127.0.0.1:18789
         run: |
           set -euo pipefail
           VANTA_DESK_GATEWAY_TOKEN="$(cat "$RUNNER_TEMP/desk-token")" \
+          VANTA_GUARD_TOKEN="$(cat "$RUNNER_TEMP/guard-token")" \
           VANTA_PRIME_TOKEN_FILE="$RUNNER_TEMP/vanta-prime-home/gateway.token" \
             ./addons/scripts/verify-stack.sh
 
@@ -296,4 +301,5 @@ jobs:
         if: failure()
         run: |
           echo "--- vanta-desk ---"; cat "$RUNNER_TEMP/desk.log" || true
+          echo "--- vanta-guard ---"; cat "$RUNNER_TEMP/guard.log" || true
           echo "--- vanta-prime ---"; cat "$RUNNER_TEMP/prime.log" || true

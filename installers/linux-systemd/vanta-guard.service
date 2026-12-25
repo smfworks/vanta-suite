@@ -1,0 +1,15 @@
+[Unit]
+Description=Vanta Guard loopback approval daemon (vanta.guard/v1)
+After=default.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/vanta-guard/guard.env
+ExecStart=%h/.local/bin/vanta-guard serve --bind 127.0.0.1:18791 --audit-db %h/.local/share/vanta-guard/audit.db --prompt auto
+Restart=on-failure
+RestartSec=2
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

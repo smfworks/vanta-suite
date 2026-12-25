@@ -10,7 +10,10 @@ const PRIME = process.env.VANTA_PRIME_URL ?? "http://127.0.0.1:18789";
 const DESK_TOKEN = process.env.VANTA_DESK_GATEWAY_TOKEN ?? "";
 const PRIME_TOKEN = process.env.VANTA_PRIME_GATEWAY_TOKEN
   ?? (process.env.VANTA_PRIME_TOKEN_FILE ? readFileSync(process.env.VANTA_PRIME_TOKEN_FILE, "utf8").trim() : "");
+const GUARD = process.env.VANTA_GUARD_URL ?? "http://127.0.0.1:18791";
+const GUARD_TOKEN = process.env.VANTA_GUARD_TOKEN ?? "";
 const EXPECTED_DESK_VERSION = process.env.VANTA_DESK_EXPECTED_VERSION ?? "0.1.1";
+const EXPECTED_GUARD_VERSION = process.env.VANTA_GUARD_EXPECTED_VERSION ?? "0.1.0";
 
 let failures = 0;
 const pass = (m) => console.log("PASS  " + m);
@@ -23,7 +26,7 @@ if (!DESK_TOKEN || !PRIME_TOKEN) {
 }
 
 function leaks(text) {
-  return text.includes(DESK_TOKEN) || text.includes(PRIME_TOKEN);
+  return text.includes(DESK_TOKEN) || text.includes(PRIME_TOKEN) || (GUARD_TOKEN ? text.includes(GUARD_TOKEN) : false);
 }
 
 // Raw HTTP/1.1 request so response header bytes can be inspected directly.
@@ -136,6 +139,41 @@ if (baseline === 0) {
 const audit = await primeGet("/api/desk/audit/verify");
 check(audit.status === 200 && audit.json?.valid === true, "vanta-prime GET /api/desk/audit/verify returns valid: true (verified_count " + audit.json?.verified_count + ")");
 check(!leaks(audit.text), "audit verify response leaks no token");
+
+// 5. Vanta Guard health, audit verification, and Vanta Prime wiring (when VANTA_GUARD_TOKEN is set).
+if (GUARD_TOKEN) {
+  await waitFor(async () => (await fetch(GUARD + "/healthz")).status === 200, "vanta-guard /healthz");
+  const guardHealthRes = await fetch(GUARD + "/healthz");
+  const guardHealthText = await guardHealthRes.text();
+  const guardHealth = JSON.parse(guardHealthText);
+  check(guardHealthRes.status === 200 && guardHealth.protocol === "vanta.guard/v1", "vanta-guard /healthz reports vanta.guard/v1");
+  check(guardHealth.version === EXPECTED_GUARD_VERSION, "vanta-guard /healthz reports version " + EXPECTED_GUARD_VERSION + " (got " + guardHealth.version + ")");
+  check(!leaks(guardHealthText), "vanta-guard /healthz leaks no token");
+
+  const guardRpc = async (method, params = {}) => {
+    const res = await fetch(GUARD + "/rpc", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + GUARD_TOKEN, "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    });
+    const text = await res.text();
+    return { status: res.status, text, json: JSON.parse(text) };
+  };
+
+  const guardDoctor = await guardRpc("guard.doctor");
+  check(guardDoctor.status === 200 && guardDoctor.json?.result?.protocol === "vanta.guard/v1", "vanta-guard guard.doctor responds");
+  check(!leaks(guardDoctor.text), "vanta-guard guard.doctor leaks no token");
+
+  const guardAudit = await guardRpc("guard.audit.verify");
+  check(guardAudit.status === 200 && guardAudit.json?.result?.valid === true, "vanta-guard guard.audit.verify reports valid: true");
+  check(!leaks(guardAudit.text), "vanta-guard guard.audit.verify leaks no token");
+
+  const primeGuard = await primeGet("/api/guard/status");
+  check(primeGuard.status === 200 && primeGuard.json?.configured === true && primeGuard.json?.reachable === true, "vanta-prime GET /api/guard/status reports configured and reachable");
+  check(!leaks(primeGuard.text), "vanta-prime /api/guard/status leaks no token");
+  const unauthGuard = await fetch(PRIME + "/api/guard/status");
+  check(unauthGuard.status === 401, "vanta-prime /api/guard/status rejects unauthenticated requests (got " + unauthGuard.status + ")");
+}
 
 if (failures) {
   console.error(failures + " smoke check(s) failed");

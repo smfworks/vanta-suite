@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Vanta Guard LaunchAgent template (loopback only).
+  Replace __HOME__ with the absolute home directory before installing to
+  ~/Library/LaunchAgents/com.smfworks.vanta-guard.plist
+  The token is read from __HOME__/.config/vanta-guard/guard.env by the
+  wrapper script, so the token is never stored in this plist.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.smfworks.vanta-guard</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>__HOME__/.config/vanta-guard/run-vanta-guard.sh</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/vanta-guard.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/vanta-guard.log</string>
+</dict>
+</plist>

@@ -6,6 +6,8 @@ set -euo pipefail
 DESK_URL="${VANTA_DESK_URL:-http://127.0.0.1:18790}"
 PRIME_URL="${VANTA_PRIME_URL:-http://127.0.0.1:18789}"
 DESK_ENV_FILE="${VANTA_DESK_ENV_FILE:-${HOME}/.config/vanta-desk/gateway.env}"
+GUARD_URL="${VANTA_GUARD_URL:-http://127.0.0.1:18791}"
+GUARD_ENV_FILE="${VANTA_GUARD_ENV_FILE:-${HOME}/.config/vanta-guard/guard.env}"
 PRIME_HOME="${VANTA_HOME:-${HOME}/.vanta-prime}"
 PRIME_TOKEN_FILE="${VANTA_PRIME_TOKEN_FILE:-${PRIME_HOME}/gateway.token}"
 
@@ -59,6 +61,10 @@ DESK_TOKEN="${VANTA_DESK_GATEWAY_TOKEN:-}"
 if [[ -z "${DESK_TOKEN}" && -r "${DESK_ENV_FILE}" ]]; then
   DESK_TOKEN="$(sed -n 's/^VANTA_DESK_GATEWAY_TOKEN=//p' "${DESK_ENV_FILE}" | head -n 1)"
 fi
+GUARD_TOKEN="${VANTA_GUARD_TOKEN:-}"
+if [[ -z "${GUARD_TOKEN}" && -r "${GUARD_ENV_FILE}" ]]; then
+  GUARD_TOKEN="$(sed -n 's/^VANTA_GUARD_TOKEN=//p' "${GUARD_ENV_FILE}" | head -n 1)"
+fi
 PRIME_TOKEN=""
 if [[ -r "${PRIME_TOKEN_FILE}" ]]; then
   PRIME_TOKEN="$(tr -d '\r\n' < "${PRIME_TOKEN_FILE}")"
@@ -97,7 +103,32 @@ else
   no_leak "vanta-prime /api/desk/audit/verify contains no token" "${AUDIT}" "${DESK_TOKEN}" "${PRIME_TOKEN}"
 fi
 
-unset DESK_TOKEN PRIME_TOKEN
+if [[ -n "${GUARD_TOKEN}" ]]; then
+  log "  vanta-guard: ${GUARD_URL}"
+  GUARD_HEALTH="$(get_json "${GUARD_URL}/healthz" || true)"
+  json_check "vanta-guard /healthz reports protocol vanta.guard/v1" 'b.get("protocol") == "vanta.guard/v1" and b.get("status") in ("ok", "halted")' "${GUARD_HEALTH}"
+  no_leak "vanta-guard /healthz contains no token" "${GUARD_HEALTH}" "${GUARD_TOKEN}" "${DESK_TOKEN}" "${PRIME_TOKEN}"
+
+  GUARD_DOCTOR="$(printf 'header = "Authorization: Bearer %s"\n' "${GUARD_TOKEN}" | curl -sS -K - --max-time 10 \
+    -H 'Content-Type: application/json' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"guard.doctor","params":{}}' "${GUARD_URL}/rpc" || true)"
+  json_check "vanta-guard guard.doctor responds" 'isinstance(b.get("result"), dict) and b["result"].get("protocol") == "vanta.guard/v1"' "${GUARD_DOCTOR}"
+  no_leak "vanta-guard guard.doctor contains no token" "${GUARD_DOCTOR}" "${GUARD_TOKEN}" "${DESK_TOKEN}" "${PRIME_TOKEN}"
+
+  GUARD_AUDIT="$(printf 'header = "Authorization: Bearer %s"\n' "${GUARD_TOKEN}" | curl -sS -K - --max-time 10 \
+    -H 'Content-Type: application/json' \
+    -d '{"jsonrpc":"2.0","id":2,"method":"guard.audit.verify","params":{}}' "${GUARD_URL}/rpc" || true)"
+  json_check "vanta-guard guard.audit.verify reports valid" 'isinstance(b.get("result"), dict) and b["result"].get("valid") is True' "${GUARD_AUDIT}"
+  no_leak "vanta-guard guard.audit.verify contains no token" "${GUARD_AUDIT}" "${GUARD_TOKEN}" "${DESK_TOKEN}" "${PRIME_TOKEN}"
+
+  if [[ -n "${PRIME_TOKEN}" ]]; then
+    PRIME_GUARD="$(get_json "${PRIME_URL}/api/guard/status" "${PRIME_TOKEN}" || true)"
+    json_check "vanta-prime /api/guard/status configured and reachable" 'b.get("configured") is True and b.get("reachable") is True' "${PRIME_GUARD}"
+    no_leak "vanta-prime /api/guard/status contains no token" "${PRIME_GUARD}" "${GUARD_TOKEN}" "${DESK_TOKEN}" "${PRIME_TOKEN}"
+  fi
+fi
+
+unset DESK_TOKEN GUARD_TOKEN PRIME_TOKEN
 
 if [[ "${FAILURES}" -eq 0 ]]; then
   log "All checks passed."

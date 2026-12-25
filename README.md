@@ -10,8 +10,9 @@ It does **not** contain core component source code. Each Vanta component stays s
 
 | Component | Repository | Pinned version | Default address | Role |
 | --- | --- | --- | --- | --- |
-| Vanta Prime | [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) | release [`v0.1.1`](https://github.com/smfworks/vanta-prime/releases/tag/v0.1.1) @ `f1f34bd` | `127.0.0.1:18789` | Agent runtime, gateway, and Operator Console |
+| Vanta Prime | [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) | release [`v0.1.2`](https://github.com/smfworks/vanta-prime/releases/tag/v0.1.2) @ `4fef116` | `127.0.0.1:18789` | Agent runtime, gateway, and Operator Console |
 | Vanta Desk | [smfworks/vanta-desk](https://github.com/smfworks/vanta-desk) | signed release [`v0.1.1`](https://github.com/smfworks/vanta-desk/releases/tag/v0.1.1) @ `0786ad2` | `127.0.0.1:18790` | Cross-platform computer-use engine (`vanta.desk/v1`) |
+| Vanta Guard | [smfworks/vanta-guard](https://github.com/smfworks/vanta-guard) | signed release [`v0.1.0`](https://github.com/smfworks/vanta-guard/releases/tag/v0.1.0) @ `36d6323` | `127.0.0.1:18791` | Human-in-the-loop approval overlay & audit log (`vanta.guard/v1`) |
 | Future Vanta components | — | — | — | Added through [`recipes/adding-a-component.md`](recipes/adding-a-component.md) |
 
 The exact pins, SHA-256 checksums for all six Vanta Desk release targets, ports, protocol versions, and required environment variables live in [`suite.manifest.json`](suite.manifest.json).
@@ -75,7 +76,7 @@ Core clients, protocols, gateways, and UI stay in the component repositories. Se
 
 ## Recipes
 
-- [Vanta Prime + Vanta Desk](recipes/prime-plus-desk.md` / `recipes/prime-desk-guard.md): end-to-end wiring, the Desk panel, agent-loop tools, approval cards, and audit verification.
+- [Vanta Prime + Vanta Desk](recipes/prime-plus-desk.md) & [Prime + Desk + Guard](recipes/prime-desk-guard.md): end-to-end wiring, the Desk panel, agent-loop tools, approval cards, and audit verification.
 - [Vanta Desk MCP clients](recipes/desk-mcp-clients.md): `vanta-desk mcp serve` over stdio with scoped sessions and approval gates.
 - [Adding a component](recipes/adding-a-component.md): checklist for wiring component #3 and beyond.
 
@@ -91,8 +92,8 @@ Proposed future components are described as draft specs in [`docs/roadmap/`](doc
 
 | Component | Description | Status |
 | --- | --- | --- |
-| [`vanta-guard`](docs/roadmap/vanta-guard.md) | Human-in-the-loop approval overlay and immutable audit log | Draft / Proposed |
-| [`vanta-vault`](docs/roadmap/vanta-vault.md) | Scoped local memory and context engine | Draft / Proposed |
+| [`vanta-guard`](docs/roadmap/vanta-guard.md) | Human-in-the-loop approval overlay and immutable audit log | **Shipped** (`v0.1.0`, [smfworks/vanta-guard](https://github.com/smfworks/vanta-guard)) |
+| [`vanta-vault`](docs/roadmap/vanta-vault.md) | Scoped local memory and context engine | Repo initialized ([smfworks/vanta-vault](https://github.com/smfworks/vanta-vault)) |
 | [`vanta-web`](docs/roadmap/vanta-web.md) | Sandboxed browser and DOM automation addon | Draft / Proposed |
 | [`vanta-pulse`](docs/roadmap/vanta-pulse.md) | Linux-native event and trigger bus | Draft / Proposed |
 | [`vanta-link`](docs/roadmap/vanta-link.md) | Ambient voice and encrypted remote interface | Draft / Proposed |

@@ -16,7 +16,7 @@ The proposed components plug into that same structure. Each one would be a stand
 | Component | Description | Status | Spec |
 | --- | --- | --- | --- |
 | `vanta-guard` | Human-in-the-loop approval overlay and immutable, hash-chained audit log for actions outside an agent's pre-approved capabilities. | **Shipped** (`v0.1.0`, [smfworks/vanta-guard](https://github.com/smfworks/vanta-guard)) | [vanta-guard.md](vanta-guard.md) |
-| `vanta-vault` | Scoped, local-first memory and context engine with capability-scoped memory namespaces. | Draft / Proposed | [vanta-vault.md](vanta-vault.md) |
+| `vanta-vault` | Scoped, local-first memory and context engine with capability-scoped memory namespaces. | Repo initialized ([smfworks/vanta-vault](https://github.com/smfworks/vanta-vault)) | [vanta-vault.md](vanta-vault.md) |
 | `vanta-web` | Sandboxed browser and DOM automation addon with isolated profiles and deny-by-default network allowlists. | Draft / Proposed | [vanta-web.md](vanta-web.md) |
 | `vanta-pulse` | Linux-native event and trigger bus for filesystem, timer, D-Bus, and local webhook events. | Draft / Proposed | [vanta-pulse.md](vanta-pulse.md) |
 | `vanta-link` | Ambient local voice interface and encrypted remote interface over a private mesh network. | Draft / Proposed | [vanta-link.md](vanta-link.md) |

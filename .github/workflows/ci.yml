@@ -187,7 +187,7 @@ jobs:
           if (Test-Path (Join-Path $env:USERPROFILE 'Library\LaunchAgents\com.smfworks.vanta-prime.plist')) { throw 'unexpected file' }
           if (Get-ScheduledTask -TaskName 'Vanta Prime' -ErrorAction SilentlyContinue) { throw 'dry run registered a task' }
           if (Get-ScheduledTask -TaskName 'Vanta Desk' -ErrorAction SilentlyContinue) { throw 'dry run registered a task' }
-          if (Test-Path (Join-Path $env:USERPROFILE '.configanta-desk\gateway.env')) { throw 'dry run created a token file' }
+          if (Test-Path (Join-Path $env:USERPROFILE '.config\vanta-desk\gateway.env')) { throw 'dry run created a token file' }
           Write-Output 'Windows dry runs changed nothing'
 
   cross-repo-integration-smoke:

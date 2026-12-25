@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Vanta Prime LaunchAgent template (loopback only, 127.0.0.1:18789).
+  Replace __HOME__ with the absolute home directory before installing to
+  ~/Library/LaunchAgents/com.smfworks.vanta-prime.plist
+  The wrapper script loads the Vanta Desk gateway token from
+  __HOME__/.config/vanta-desk/gateway.env at start time, so no token is ever
+  stored in this plist.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.smfworks.vanta-prime</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>__HOME__/.config/vanta-prime/run-vanta-prime.sh</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>__HOME__</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/vanta-prime.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/vanta-prime.log</string>
+</dict>
+</plist>

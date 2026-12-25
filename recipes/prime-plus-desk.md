@@ -17,18 +17,18 @@ The browser never receives the Vanta Desk gateway token. Vanta Prime keeps it on
 
 ## Prerequisites
 
-- Linux with `systemd --user` (for macOS see [`../installers/macos-launchd/`](../installers/macos-launchd/README.md))
+- Linux with `systemd --user`. The steps below are for Linux. For macOS and Windows, see [macOS and Windows](#macos-and-windows).
 - Node.js 22 or newer and pnpm 9 or newer, for Vanta Prime
 - `curl`, `python3`, `tar`, and `sha256sum`
 
 ## 1. Install Vanta Prime
 
-Follow the Vanta Prime README to install it from [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) at release tag `v0.1.0` (commit `897e55c25ad8c6dadc2e77b0f778ad43b5ca4443`), including its `systemd --user` unit if you use one.
+Follow the Vanta Prime README to install it from [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) at release tag `v0.1.1` (commit `f1f34bd65e6939dbc1e14666a8aba0abad37faa7`), including its `systemd --user` unit if you use one.
 
 ```bash
 git clone https://github.com/smfworks/vanta-prime.git
 cd vanta-prime
-git checkout v0.1.0
+git checkout v0.1.1
 ./install.sh --install-systemd
 vanta init
 ```
@@ -79,6 +79,33 @@ This read-only check confirms:
 - Vanta Prime `GET /api/desk/sessions` returns a session list
 - Vanta Prime `GET /api/desk/audit/verify` reports `valid: true`
 - none of those responses contain a token
+
+## macOS and Windows
+
+On macOS and Windows the suite installer installs both pinned components and wires them together.
+
+macOS (`launchd` LaunchAgents `com.smfworks.vanta-desk` and `com.smfworks.vanta-prime`):
+
+```bash
+./installers/macos-launchd/install-suite.sh --dry-run
+./installers/macos-launchd/install-suite.sh
+```
+
+If Vanta Desk is already installed and running as a LaunchAgent, install only Vanta Prime. The existing Desk token, files, and running service are kept:
+
+```bash
+./installers/macos-launchd/install-prime.sh --dry-run
+./installers/macos-launchd/install-prime.sh
+```
+
+Windows (per-user Scheduled Tasks `Vanta Desk` and `Vanta Prime`):
+
+```powershell
+.\installers\windows-powershell\install-suite.ps1 -DryRun
+.\installers\windows-powershell\install-suite.ps1
+```
+
+On both platforms the Vanta Prime service wrapper loads the Vanta Desk token file at start time and sets `VANTA_DESK_URL=http://127.0.0.1:18790`, so the token is never stored in a plist or task definition. Details: [`../installers/macos-launchd/README.md`](../installers/macos-launchd/README.md) and [`../installers/windows-powershell/README.md`](../installers/windows-powershell/README.md).
 
 ## 4. Operator Console: Desk panel
 

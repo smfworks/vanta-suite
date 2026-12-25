@@ -1,49 +1,85 @@
-# Vanta Desk on macOS (launchd LaunchAgent)
+# macOS installer (launchd LaunchAgents)
 
-This folder wires the pinned Vanta Desk release as a per-user LaunchAgent bound to `127.0.0.1:18790`, and pairs it with Vanta Prime.
+Installs the pinned Vanta Desk and Vanta Prime releases from [`../../suite.manifest.json`](../../suite.manifest.json) as per-user LaunchAgents, both bound to loopback only:
 
-## 1. Install the pinned binary
+| Component | LaunchAgent | Address |
+| --- | --- | --- |
+| Vanta Desk | `com.smfworks.vanta-desk` | `127.0.0.1:18790` |
+| Vanta Prime | `com.smfworks.vanta-prime` | `127.0.0.1:18789` |
 
-Pick the target for the Mac: `aarch64-apple-darwin` (Apple silicon) or `x86_64-apple-darwin` (Intel). The file name and SHA-256 are in [`../../suite.manifest.json`](../../suite.manifest.json).
+## Requirements
+
+- macOS on Apple silicon or Intel
+- `git`, `curl`, `tar`, `python3`, and `shasum` (included with macOS and the Xcode Command Line Tools)
+- For Vanta Prime: Node.js 22 or newer and pnpm 9 or newer. If `pnpm` is not on `PATH`, set `PNPM_BIN` to its location.
+
+## Install the suite
 
 ```bash
-TARGET=aarch64-apple-darwin   # or x86_64-apple-darwin
-FILE="$(python3 -c 'import json,sys; print(json.load(open("suite.manifest.json"))["components"]["vanta-desk"]["assets"][sys.argv[1]]["file"])' "$TARGET")"
-SHA="$(python3 -c 'import json,sys; print(json.load(open("suite.manifest.json"))["components"]["vanta-desk"]["assets"][sys.argv[1]]["sha256"])' "$TARGET")"
-BASE="$(python3 -c 'import json; print(json.load(open("suite.manifest.json"))["components"]["vanta-desk"]["release"]["base_url"])')"
-curl -fsSL -o "/tmp/$FILE" "$BASE/$FILE"
-echo "$SHA  /tmp/$FILE" | shasum -a 256 -c -    # stop here if this fails
-tar -xzf "/tmp/$FILE" -C /tmp
-mkdir -p ~/.local/bin
-install -m 0755 "/tmp/${FILE%.tar.gz}/vanta-desk" ~/.local/bin/vanta-desk
+git clone https://github.com/smfworks/vanta-suite.git
+cd vanta-suite
+
+./installers/macos-launchd/install-suite.sh --dry-run   # show planned actions, change nothing
+./installers/macos-launchd/install-suite.sh             # Vanta Desk, then Vanta Prime wired to it
 ```
 
-## 2. Create the gateway token file (only if absent)
+`install-suite.sh` options: `--no-start` (write files but do not load the LaunchAgents), `--skip-desk`, `--skip-prime`, `--skip-build`, `--restart`, `--prime-dir <path>`, and `--manifest <path>`.
+
+To install or update only Vanta Prime, for example when Vanta Desk is already installed:
 
 ```bash
-mkdir -p ~/.config/vanta-desk && chmod 700 ~/.config/vanta-desk
-if [ ! -s ~/.config/vanta-desk/gateway.env ]; then
-  ( umask 077 && printf 'VANTA_DESK_GATEWAY_TOKEN=%s\n' "$(openssl rand -hex 32)" > ~/.config/vanta-desk/gateway.env )
-fi
-chmod 600 ~/.config/vanta-desk/gateway.env
+./installers/macos-launchd/install-prime.sh --dry-run
+./installers/macos-launchd/install-prime.sh
 ```
 
-## 3. Install the LaunchAgent
+## What the installer does
+
+1. Backs up any file it is about to replace to `~/rollback/vanta-suite-macos-<timestamp>/`.
+2. **Vanta Desk.** If `~/.local/bin/vanta-desk` already reports the pinned version, it is kept. Otherwise the pinned archive for this Mac is downloaded, its SHA-256 is checked against the manifest (a mismatch stops the install), and the binary is installed.
+3. Creates `~/.config/vanta-desk/gateway.env` (mode `0600`) with a new random token only if the file is absent. An existing token is kept. The token is never printed.
+4. Installs the wrapper `~/.config/vanta-desk/run-vanta-desk.sh` and `~/Library/LaunchAgents/com.smfworks.vanta-desk.plist` when they differ from the templates.
+5. Loads `com.smfworks.vanta-desk`. If it is already loaded and none of its files changed, it is left running.
+6. **Vanta Prime.** Clones [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) into `~/src/vanta-prime` (or updates an existing clean checkout), checks out the pinned commit after confirming the pinned tag points to it, and runs `pnpm install --frozen-lockfile` and `pnpm build` when the source changed or no build exists. A checkout with uncommitted changes to tracked files is refused.
+7. Runs `vanta init` for `~/.vanta-prime` only if it is not initialized yet.
+8. Installs the wrapper `~/.config/vanta-prime/run-vanta-prime.sh` (mode `0700`) and `~/Library/LaunchAgents/com.smfworks.vanta-prime.plist`, loads `com.smfworks.vanta-prime`, and checks `http://127.0.0.1:18789/health`.
+
+## How Vanta Prime reaches Vanta Desk
+
+The Vanta Prime wrapper loads `~/.config/vanta-desk/gateway.env` when that file exists and sets `VANTA_DESK_URL=http://127.0.0.1:18790`. The token is read at start time, so it is never stored in the LaunchAgent plist and never appears in process arguments. Vanta Prime accepts `VANTA_DESK_GATEWAY_TOKEN` and, as a fallback, `VANTA_DESK_TOKEN`.
+
+Then open `http://127.0.0.1:18789/#/activity/desk`. See [../../recipes/prime-plus-desk.md](../../recipes/prime-plus-desk.md).
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| [`install-suite.sh`](install-suite.sh) | Install Vanta Desk and Vanta Prime |
+| [`install-prime.sh`](install-prime.sh) | Install or update only Vanta Prime and wire it to Vanta Desk |
+| [`uninstall-suite.sh`](uninstall-suite.sh) | Unload and remove the LaunchAgents |
+| [`com.smfworks.vanta-desk.plist`](com.smfworks.vanta-desk.plist) | Vanta Desk LaunchAgent template |
+| [`run-vanta-desk.sh`](run-vanta-desk.sh) | Vanta Desk wrapper |
+| [`com.smfworks.vanta-prime.plist`](com.smfworks.vanta-prime.plist) | Vanta Prime LaunchAgent template |
+| [`run-vanta-prime.sh`](run-vanta-prime.sh) | Vanta Prime wrapper template |
+
+## Status and logs
 
 ```bash
-install -m 0700 installers/macos-launchd/run-vanta-desk.sh ~/.config/vanta-desk/run-vanta-desk.sh
-sed "s|__HOME__|$HOME|g" installers/macos-launchd/com.smfworks.vanta-desk.plist \
-  > ~/Library/LaunchAgents/com.smfworks.vanta-desk.plist
-launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.smfworks.vanta-desk.plist
+launchctl print "gui/$(id -u)/com.smfworks.vanta-prime"
+launchctl print "gui/$(id -u)/com.smfworks.vanta-desk"
+curl -fsS http://127.0.0.1:18789/health
 curl -fsS http://127.0.0.1:18790/healthz
+tail -n 50 ~/Library/Logs/vanta-prime.log ~/Library/Logs/vanta-desk.log
 ```
 
-To stop and remove it:
+## Uninstall
 
 ```bash
-launchctl bootout "gui/$(id -u)" ~/Library/LaunchAgents/com.smfworks.vanta-desk.plist
-rm ~/Library/LaunchAgents/com.smfworks.vanta-desk.plist
+./installers/macos-launchd/uninstall-suite.sh               # keeps data, tokens, Vanta Prime home and checkout
+./installers/macos-launchd/uninstall-suite.sh --keep-desk   # remove only Vanta Prime
+./installers/macos-launchd/uninstall-suite.sh --purge       # also remove data, tokens, Vanta Prime home and checkout
 ```
+
+Removed files are copied to `~/rollback/vanta-suite-macos-uninstall-<timestamp>/` first.
 
 ## macOS privacy permissions (TCC)
 
@@ -59,16 +95,3 @@ launchctl kickstart -k "gui/$(id -u)/com.smfworks.vanta-desk"
 ```
 
 Vanta Desk does not bypass TCC. Without these permissions it reports that the Computer plane is not ready rather than capturing or acting.
-
-## Pairing with Vanta Prime
-
-Start Vanta Prime with the same token and the loopback Desk URL:
-
-```bash
-set -a; . ~/.config/vanta-desk/gateway.env; set +a
-VANTA_DESK_URL=http://127.0.0.1:18790 vanta start --foreground --host 127.0.0.1 --port 18789
-```
-
-If Vanta Prime runs as a LaunchAgent too, add `VANTA_DESK_URL` to its environment and load the token from the same `gateway.env` through a wrapper, rather than writing the token into a plist.
-
-Then open `http://127.0.0.1:18789/#/activity/desk`. See [../../recipes/prime-plus-desk.md](../../recipes/prime-plus-desk.md).

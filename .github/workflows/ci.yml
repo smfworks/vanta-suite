@@ -56,6 +56,140 @@ jobs:
           ./installers/linux-systemd/install-suite.sh --dry-run
           ./installers/linux-systemd/uninstall-suite.sh --dry-run
 
+      - name: macOS installer scripts --dry-run (no changes on Linux)
+        run: |
+          set -euo pipefail
+          ./installers/macos-launchd/install-suite.sh --dry-run
+          ./installers/macos-launchd/install-prime.sh --dry-run
+          ./installers/macos-launchd/uninstall-suite.sh --dry-run
+
+      - name: Check pinned Vanta Prime tag resolves to the pinned commit
+        run: |
+          set -euo pipefail
+          repo="$(jq -r '.components["vanta-prime"].repository' suite.manifest.json)"
+          tag="$(jq -r '.components["vanta-prime"].source.tag' suite.manifest.json)"
+          commit="$(jq -r '.components["vanta-prime"].source.commit' suite.manifest.json)"
+          resolved="$(git ls-remote "https://github.com/${repo}.git" "refs/tags/${tag}^{}" | awk '{print $1}')"
+          if [ -z "${resolved}" ]; then
+            resolved="$(git ls-remote "https://github.com/${repo}.git" "refs/tags/${tag}" | awk '{print $1}')"
+          fi
+          echo "${repo} ${tag} -> ${resolved}"
+          test "${resolved}" = "${commit}"
+
+  macos-launchd:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: bash -n and shellcheck on macOS installer scripts
+        run: |
+          set -euo pipefail
+          for s in installers/macos-launchd/*.sh; do bash -n "$s"; done
+          if command -v shellcheck >/dev/null 2>&1; then
+            shellcheck installers/macos-launchd/*.sh
+          else
+            brew install shellcheck
+            shellcheck installers/macos-launchd/*.sh
+          fi
+
+      - name: plutil -lint on LaunchAgent templates
+        run: |
+          set -euo pipefail
+          for p in installers/macos-launchd/*.plist; do
+            plutil -lint "$p"
+            sed "s|__HOME__|${HOME}|g" "$p" > "$RUNNER_TEMP/rendered.plist"
+            plutil -lint "$RUNNER_TEMP/rendered.plist"
+          done
+          grep -q '<string>com.smfworks.vanta-prime</string>' installers/macos-launchd/com.smfworks.vanta-prime.plist
+          grep -q '<string>com.smfworks.vanta-desk</string>' installers/macos-launchd/com.smfworks.vanta-desk.plist
+          ! grep -q 'VANTA_DESK_GATEWAY_TOKEN=' installers/macos-launchd/*.plist
+
+      - name: macOS installer dry runs make no changes
+        run: |
+          set -euo pipefail
+          before="$(mktemp)"
+          ls -la "$HOME/.config" "$HOME/Library/LaunchAgents" "$HOME/.local/bin" 2>/dev/null > "$before" || true
+          ./installers/macos-launchd/install-suite.sh --dry-run | tee "$RUNNER_TEMP/suite-dry-run.txt"
+          ./installers/macos-launchd/install-prime.sh --dry-run
+          ./installers/macos-launchd/install-suite.sh --dry-run --skip-desk --no-start
+          ./installers/macos-launchd/uninstall-suite.sh --dry-run
+          ./installers/macos-launchd/uninstall-suite.sh --dry-run --purge
+          grep -q 'vanta-prime:  v0.1.1' "$RUNNER_TEMP/suite-dry-run.txt" || grep -q 'v0.1.1 @' "$RUNNER_TEMP/suite-dry-run.txt"
+          after="$(mktemp)"
+          ls -la "$HOME/.config" "$HOME/Library/LaunchAgents" "$HOME/.local/bin" 2>/dev/null > "$after" || true
+          diff -u "$before" "$after"
+          test ! -e "$HOME/Library/LaunchAgents/com.smfworks.vanta-prime.plist"
+          echo "macOS dry runs changed nothing"
+
+  windows-powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse PowerShell scripts (PowerShell 7)
+        shell: pwsh
+        run: |
+          $failed = 0
+          foreach ($f in Get-ChildItem -Path installers/windows-powershell -Filter *.ps1) {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $failed = 1
+              Write-Output "PARSE ERRORS in $($f.Name)"
+              $errors | ForEach-Object { Write-Output ("  line " + $_.Extent.StartLineNumber + ": " + $_.Message) }
+            } else {
+              Write-Output "parsed $($f.Name)"
+            }
+            $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+            if ($bytes | Where-Object { $_ -gt 127 } | Select-Object -First 1) { Write-Output "$($f.Name) contains non-ASCII bytes"; $failed = 1 }
+            if ($bytes -contains 13) { Write-Output "$($f.Name) contains CR bytes" }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Parse PowerShell scripts (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $failed = 0
+          foreach ($f in Get-ChildItem -Path installers/windows-powershell -Filter *.ps1) {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $failed = 1
+              Write-Output "PARSE ERRORS in $($f.Name)"
+              $errors | ForEach-Object { Write-Output ("  line " + $_.Extent.StartLineNumber + ": " + $_.Message) }
+            } else {
+              Write-Output "parsed $($f.Name) under $($PSVersionTable.PSVersion)"
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Dry runs under PowerShell 7
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./installers/windows-powershell/install-suite.ps1 -DryRun
+          ./installers/windows-powershell/install-suite.ps1 -WhatIf
+          ./installers/windows-powershell/install-desk.ps1 -DryRun
+          ./installers/windows-powershell/install-prime.ps1 -DryRun
+          ./installers/windows-powershell/install-suite.ps1 -DryRun -SkipDesk -NoStart
+          ./installers/windows-powershell/uninstall-suite.ps1 -DryRun
+          ./installers/windows-powershell/uninstall-suite.ps1 -WhatIf -Purge
+
+      - name: Dry runs under Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./installers/windows-powershell/install-suite.ps1 -DryRun
+          ./installers/windows-powershell/install-suite.ps1 -WhatIf
+          ./installers/windows-powershell/install-desk.ps1 -DryRun
+          ./installers/windows-powershell/install-prime.ps1 -DryRun
+          ./installers/windows-powershell/uninstall-suite.ps1 -DryRun
+          if (Test-Path (Join-Path $env:USERPROFILE 'Library\LaunchAgents\com.smfworks.vanta-prime.plist')) { throw 'unexpected file' }
+          if (Get-ScheduledTask -TaskName 'Vanta Prime' -ErrorAction SilentlyContinue) { throw 'dry run registered a task' }
+          if (Get-ScheduledTask -TaskName 'Vanta Desk' -ErrorAction SilentlyContinue) { throw 'dry run registered a task' }
+          if (Test-Path (Join-Path $env:USERPROFILE '.configanta-desk\gateway.env')) { throw 'dry run created a token file' }
+          Write-Output 'Windows dry runs changed nothing'
+
   cross-repo-integration-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 25

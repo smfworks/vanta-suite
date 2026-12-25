@@ -10,7 +10,7 @@ It does **not** contain core component source code. Each Vanta component stays s
 
 | Component | Repository | Pinned version | Default address | Role |
 | --- | --- | --- | --- | --- |
-| Vanta Prime | [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) | release [`v0.1.0`](https://github.com/smfworks/vanta-prime/releases/tag/v0.1.0) @ `897e55c` | `127.0.0.1:18789` | Agent runtime, gateway, and Operator Console |
+| Vanta Prime | [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) | release [`v0.1.1`](https://github.com/smfworks/vanta-prime/releases/tag/v0.1.1) @ `f1f34bd` | `127.0.0.1:18789` | Agent runtime, gateway, and Operator Console |
 | Vanta Desk | [smfworks/vanta-desk](https://github.com/smfworks/vanta-desk) | signed release [`v0.1.1`](https://github.com/smfworks/vanta-desk/releases/tag/v0.1.1) @ `0786ad2` | `127.0.0.1:18790` | Cross-platform computer-use engine (`vanta.desk/v1`) |
 | Future Vanta components | — | — | — | Added through [`recipes/adding-a-component.md`](recipes/adding-a-component.md) |
 
@@ -36,10 +36,30 @@ Then open the Vanta Prime Operator Console and go to **Desk** (`http://127.0.0.1
 
 Vanta Prime itself is installed from its own repository (see its `install.sh`). The suite installer wires an existing Vanta Prime user service to Vanta Desk; it does not replace the Vanta Prime install.
 
-Other platforms:
+## Installers by platform
 
-- macOS: [`installers/macos-launchd/`](installers/macos-launchd/README.md)
-- Containers: [`installers/docker-compose/`](installers/docker-compose/README.md)
+| Platform | Folder | Service manager | Installs |
+| --- | --- | --- | --- |
+| Linux | [`installers/linux-systemd/`](installers/linux-systemd/README.md) | `systemd --user` | Pinned Vanta Desk, plus a drop-in that wires an existing Vanta Prime user service to it |
+| macOS | [`installers/macos-launchd/`](installers/macos-launchd/README.md) | `launchd` LaunchAgents | Pinned Vanta Desk and pinned Vanta Prime, wired together |
+| Windows | [`installers/windows-powershell/`](installers/windows-powershell/README.md) | PowerShell, per-user Scheduled Tasks | Pinned Vanta Desk and pinned Vanta Prime, wired together |
+| Containers | [`installers/docker-compose/`](installers/docker-compose/README.md) | Docker Compose | Vanta Prime container wired to host-native Vanta Desk |
+
+macOS:
+
+```bash
+./installers/macos-launchd/install-suite.sh --dry-run
+./installers/macos-launchd/install-suite.sh
+```
+
+Windows (Windows PowerShell 5.1 or PowerShell 7):
+
+```powershell
+.\installers\windows-powershell\install-suite.ps1 -DryRun
+.\installers\windows-powershell\install-suite.ps1
+```
+
+Every installer supports a dry run, backs up files before replacing them, keeps an existing gateway token, and binds both components to loopback only.
 
 ## Architecture boundary
 
@@ -81,14 +101,26 @@ Proposed future components are described as draft specs in [`docs/roadmap/`](doc
 
 Every push and pull request runs:
 
-1. `lint-and-validate`: JSON validation, `shellcheck`, `bash -n`, Docker Compose validation, and `install-suite.sh --dry-run`.
-2. `cross-repo-integration-smoke`: downloads the pinned signed Vanta Desk release, verifies its SHA-256, builds the pinned Vanta Prime commit, starts both on loopback, and runs [`tests/integration-smoke.mjs`](tests/integration-smoke.mjs).
+1. `lint-and-validate` (Ubuntu): JSON validation, `shellcheck`, `bash -n`, Docker Compose validation, and Linux and macOS installer dry runs.
+2. `macos-launchd` (macOS): `plutil -lint` on the LaunchAgent templates and macOS installer dry runs.
+3. `windows-powershell` (Windows): PowerShell parser checks and installer dry runs under both Windows PowerShell 5.1 and PowerShell 7.
+4. `cross-repo-integration-smoke`: downloads the pinned signed Vanta Desk release, verifies its SHA-256, builds the pinned Vanta Prime commit, starts both on loopback, and runs [`tests/integration-smoke.mjs`](tests/integration-smoke.mjs).
 
 ## Uninstall
 
 ```bash
 ./installers/linux-systemd/uninstall-suite.sh          # keeps the audit database and gateway token file
 ./installers/linux-systemd/uninstall-suite.sh --purge  # also removes the audit database and gateway token file
+```
+
+macOS and Windows:
+
+```bash
+./installers/macos-launchd/uninstall-suite.sh
+```
+
+```powershell
+.\installers\windows-powershell\uninstall-suite.ps1
 ```
 
 Backups made by the installer are kept in `~/rollback/vanta-suite-<timestamp>/`.

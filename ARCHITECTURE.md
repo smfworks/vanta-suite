@@ -23,7 +23,8 @@ If a piece of glue needs a code change inside a component, that change belongs i
 suite.manifest.json          Pinned compatibility manifest
 installers/
   linux-systemd/             install-suite.sh, uninstall-suite.sh, unit and drop-in templates
-  macos-launchd/             LaunchAgent template and TCC notes
+  macos-launchd/             install-suite.sh, install-prime.sh, uninstall-suite.sh, LaunchAgent templates, TCC notes
+  windows-powershell/        install-suite.ps1, install-desk.ps1, install-prime.ps1, uninstall-suite.ps1
   docker-compose/            Vanta Prime container wired to host-native Vanta Desk
 recipes/                     Wiring guides and the checklist for new components
 addons/
@@ -31,14 +32,14 @@ addons/
   skills/                    Starter skills
   scripts/                   Read-only verification
 tests/                       Manifest validation and cross-repo integration smoke test
-.github/workflows/ci.yml     lint-and-validate + cross-repo-integration-smoke
+.github/workflows/ci.yml     lint-and-validate + macos-launchd + windows-powershell + cross-repo-integration-smoke
 ```
 
 ## Trust and safety defaults
 
 - **Loopback only.** Vanta Prime listens on `127.0.0.1:18789` and Vanta Desk on `127.0.0.1:18790`. Vanta Prime refuses a non-loopback `VANTA_DESK_URL` unless `VANTA_DESK_ALLOW_REMOTE=1` is set explicitly.
 - **Verified downloads.** The installer and CI check the Vanta Desk archive SHA-256 against `suite.manifest.json` and fail closed on a mismatch.
-- **Tokens stay in files.** The shared gateway token lives in `~/.config/vanta-desk/gateway.env` with mode `0600`. Scripts never print it. The browser talks to Vanta Prime, and Vanta Prime proxies to Vanta Desk, so the Desk token is never sent to the browser.
+- **Tokens stay in files.** The shared gateway token lives in `~/.config/vanta-desk/gateway.env` with mode `0600` (on Windows, `%USERPROFILE%\.config\vanta-desk\gateway.env`, ACL-restricted to the current user). Service wrappers load it at start time, so it is never stored in a LaunchAgent plist or a Scheduled Task definition. Scripts never print it. The browser talks to Vanta Prime, and Vanta Prime proxies to Vanta Desk, so the Desk token is never sent to the browser.
 - **Back up before changing.** The installer copies any existing binary, unit file, drop-in, and token file into `~/rollback/vanta-suite-<timestamp>/` before replacing anything.
 - **Deny by default.** Vanta Desk sessions start with every scope off unless a scope is granted explicitly, and actions that need approval wait for an operator decision.
 

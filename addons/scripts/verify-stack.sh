@@ -20,13 +20,26 @@ for cmd in curl python3; do
   command -v "${cmd}" >/dev/null 2>&1 || { echo "${cmd} is required" >&2; exit 2; }
 done
 
-# GET a URL with an optional bearer token supplied on stdin via curl config.
+# Accept only numeric loopback origins. Reject userinfo, paths and curl globs.
+origin='^https?://(127\.0\.0\.1|\[::1\])(:([0-9]{1,5}))?$'
+for url in "${DESK_URL}" "${PRIME_URL}" "${GUARD_URL}"; do
+  if [[ ! "$url" =~ $origin ]] || (( 10#${BASH_REMATCH[3]:-1} < 1 || 10#${BASH_REMATCH[3]:-1} > 65535 )); then
+    echo "Expected a numeric loopback HTTP(S) origin" >&2
+    exit 2
+  fi
+done
+
+local_curl() {
+  curl -q --noproxy '*' --globoff "$@"
+}
+
+# GET a URL with an optional bearer token supplied on stdin via curl header input.
 get_json() {
   local url="$1" token="${2:-}"
   if [[ -n "${token}" ]]; then
-    printf 'header = "Authorization: Bearer %s"\n' "${token}" | curl -sS -K - --max-time 10 "${url}"
+    printf 'Authorization: Bearer %s\n' "${token}" | local_curl -sS -H @- --max-time 10 "${url}"
   else
-    curl -sS --max-time 10 "${url}"
+    local_curl -sS --max-time 10 "${url}"
   fi
 }
 
@@ -80,7 +93,7 @@ json_check "vanta-desk /healthz reports status ok" 'b.get("status") == "ok" and 
 if [[ -z "${DESK_TOKEN}" ]]; then
   fail "vanta-desk gateway token not found (set VANTA_DESK_GATEWAY_TOKEN or provide ${DESK_ENV_FILE})"
 else
-  DOCTOR="$(printf 'header = "Authorization: Bearer %s"\n' "${DESK_TOKEN}" | curl -sS -K - --max-time 10 \
+  DOCTOR="$(printf 'Authorization: Bearer %s\n' "${DESK_TOKEN}" | local_curl -sS -H @- --max-time 10 \
     -H 'Content-Type: application/json' \
     -d '{"jsonrpc":"2.0","id":1,"method":"desk.doctor","params":{}}' "${DESK_URL}/rpc" || true)"
   json_check "vanta-desk desk.doctor responds" 'isinstance(b.get("result"), dict) and "version" in b["result"]' "${DOCTOR}"
@@ -109,13 +122,13 @@ if [[ -n "${GUARD_TOKEN}" ]]; then
   json_check "vanta-guard /healthz reports protocol vanta.guard/v1" 'b.get("protocol") == "vanta.guard/v1" and b.get("status") in ("ok", "halted")' "${GUARD_HEALTH}"
   no_leak "vanta-guard /healthz contains no token" "${GUARD_HEALTH}" "${GUARD_TOKEN}" "${DESK_TOKEN}" "${PRIME_TOKEN}"
 
-  GUARD_DOCTOR="$(printf 'header = "Authorization: Bearer %s"\n' "${GUARD_TOKEN}" | curl -sS -K - --max-time 10 \
+  GUARD_DOCTOR="$(printf 'Authorization: Bearer %s\n' "${GUARD_TOKEN}" | local_curl -sS -H @- --max-time 10 \
     -H 'Content-Type: application/json' \
     -d '{"jsonrpc":"2.0","id":1,"method":"guard.doctor","params":{}}' "${GUARD_URL}/rpc" || true)"
   json_check "vanta-guard guard.doctor responds" 'isinstance(b.get("result"), dict) and b["result"].get("protocol") == "vanta.guard/v1"' "${GUARD_DOCTOR}"
   no_leak "vanta-guard guard.doctor contains no token" "${GUARD_DOCTOR}" "${GUARD_TOKEN}" "${DESK_TOKEN}" "${PRIME_TOKEN}"
 
-  GUARD_AUDIT="$(printf 'header = "Authorization: Bearer %s"\n' "${GUARD_TOKEN}" | curl -sS -K - --max-time 10 \
+  GUARD_AUDIT="$(printf 'Authorization: Bearer %s\n' "${GUARD_TOKEN}" | local_curl -sS -H @- --max-time 10 \
     -H 'Content-Type: application/json' \
     -d '{"jsonrpc":"2.0","id":2,"method":"guard.audit.verify","params":{}}' "${GUARD_URL}/rpc" || true)"
   json_check "vanta-guard guard.audit.verify reports valid" 'isinstance(b.get("result"), dict) and b["result"].get("valid") is True' "${GUARD_AUDIT}"

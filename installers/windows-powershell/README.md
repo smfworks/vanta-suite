@@ -1,10 +1,11 @@
 # Windows installer (PowerShell)
 
-Installs the pinned Vanta Desk and Vanta Prime releases from [`../../suite.manifest.json`](../../suite.manifest.json) for the current user, both bound to loopback only, and starts them at logon with per-user Scheduled Tasks.
+Installs the pinned Vanta Desk, Vanta Guard, and Vanta Prime releases from [`../../suite.manifest.json`](../../suite.manifest.json) for the current user, all bound to loopback only, and starts them at logon with per-user Scheduled Tasks.
 
 | Component | Scheduled Task | Address |
 | --- | --- | --- |
 | Vanta Desk | `Vanta Desk` | `127.0.0.1:18790` |
+| Vanta Guard | `Vanta Guard` | `127.0.0.1:18791` |
 | Vanta Prime | `Vanta Prime` | `127.0.0.1:18789` |
 
 The scripts run on Windows PowerShell 5.1 and PowerShell 7 (`pwsh`). They do not need administrator rights.
@@ -23,7 +24,7 @@ cd vanta-suite
 
 .\installers\windows-powershell\install-suite.ps1 -DryRun   # show planned actions, change nothing
 .\installers\windows-powershell\install-suite.ps1 -WhatIf   # same, using PowerShell's built-in -WhatIf
-.\installers\windows-powershell\install-suite.ps1           # Vanta Desk, then Vanta Prime wired to it
+.\installers\windows-powershell\install-suite.ps1           # Desk, Guard, then Prime
 ```
 
 If script execution is disabled by policy, start them with `powershell -ExecutionPolicy Bypass -File .\installers\windows-powershell\install-suite.ps1 -DryRun`.
@@ -44,11 +45,14 @@ Common options: `-NoStart` (install and register tasks but do not start them), `
 3. Creates `%USERPROFILE%\.config\vanta-desk\gateway.env` with a new random token only if the file is absent. An existing token is kept. The token is never printed.
 4. Restricts the token file, its folder, and the Vanta Prime home and token to the current user (and SYSTEM) by removing inherited ACL entries.
 5. Writes the wrapper `%USERPROFILE%\.config\vanta-desk\run-vanta-desk.ps1`, which loads the token file and runs `vanta-desk.exe serve --bind 127.0.0.1:18790`, and registers the logon task `Vanta Desk`.
-6. **Vanta Prime** (`install-prime.ps1`). Clones [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) into `%USERPROFILE%\src\vanta-prime` (or updates an existing clean checkout), checks out the pinned commit after confirming the pinned tag points to it, and runs `pnpm install --frozen-lockfile` and `pnpm build` when needed. It runs `vanta init` only if `%USERPROFILE%\.vanta-prime` is not initialized yet.
-7. Writes the wrapper `%USERPROFILE%\.config\vanta-prime\run-vanta-prime.ps1` and registers the logon task `Vanta Prime`, which runs `start --foreground --host 127.0.0.1 --port 18789`.
-8. Starts both tasks and checks `http://127.0.0.1:18790/healthz` and `http://127.0.0.1:18789/health`.
+6. **Vanta Guard.** Installs the pinned binary and registers the per-user login service on loopback port 18791 unless skipped.
+7. **Vanta Prime** (`install-prime.ps1`). Clones [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) into `%USERPROFILE%\src\vanta-prime` (or updates an existing clean checkout), checks out the pinned commit after confirming the pinned tag points to it, and runs `pnpm install --frozen-lockfile` and `pnpm build` when needed. It runs `vanta init` only if `%USERPROFILE%\.vanta-prime` is not initialized yet.
+8. Writes the wrapper `%USERPROFILE%\.config\vanta-prime\run-vanta-prime.ps1` and registers the logon task `Vanta Prime`, which runs `start --foreground --host 127.0.0.1 --port 18789`.
+9. Starts all three tasks and checks `http://127.0.0.1:18790/healthz` and `http://127.0.0.1:18789/health`.
 
-## How Vanta Prime reaches Vanta Desk
+## How Vanta Prime reaches Guard and Desk
+
+Guard installs before Prime and runs at login. Its installer preserves an existing `.config/vanta-guard/guard.env` under the user profile. Prime checks this file at every launch and refuses to start without a valid token. Use `-SkipGuard` with the suite installer to skip Guard installation and make its token optional, or with the Prime installer alone to make the token optional. The suite uninstaller leaves Guard running. Stop and remove its login entry separately before deleting Guard files.
 
 The Vanta Prime wrapper loads `%USERPROFILE%\.config\vanta-desk\gateway.env` when that file exists and sets `VANTA_DESK_URL=http://127.0.0.1:18790`. The token is read at start time and is never stored in the Scheduled Task definition.
 
@@ -72,7 +76,7 @@ Logs are written to `%USERPROFILE%\.local\state\vanta-suite\vanta-desk.log` and 
 Get-ScheduledTask -TaskName 'Vanta Desk', 'Vanta Prime'
 Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18790/healthz
 Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18789/health
-Get-NetTCPConnection -State Listen -LocalPort 18789, 18790 | Select-Object LocalAddress, LocalPort
+Get-NetTCPConnection -State Listen -LocalPort 18789, 18790, 18791 | Select-Object LocalAddress, LocalPort
 ```
 
 ## Uninstall

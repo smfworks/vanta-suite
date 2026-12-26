@@ -39,6 +39,7 @@
 param(
     [switch]$DryRun,
     [switch]$NoStart,
+    [switch]$SkipGuard,
     [switch]$SkipBuild,
     [string]$PrimeDir,
     [string]$Manifest
@@ -221,13 +222,17 @@ if (Test-Path -LiteralPath `$envFile) {
     }
 }
 `$guardEnvFile = Join-Path `$env:USERPROFILE '.config\vanta-guard\guard.env'
-if (Test-Path -LiteralPath `$guardEnvFile) {
-    foreach (`$line in Get-Content -LiteralPath `$guardEnvFile) {
-        if (`$line -match '^VANTA_GUARD_TOKEN=(.+)$') {
-            `$env:VANTA_GUARD_TOKEN = `$Matches[1].Trim()
-            if (-not `$env:VANTA_GUARD_URL) { `$env:VANTA_GUARD_URL = 'http://127.0.0.1:18791' }
-        }
+`$env:VANTA_GUARD_TOKEN = `$null
+if (Test-Path -LiteralPath `$guardEnvFile -PathType Leaf) {
+    `$tokens = @(Get-Content -LiteralPath `$guardEnvFile -ErrorAction Stop |
+        Where-Object { `$_ -cmatch '^VANTA_GUARD_TOKEN=' })
+    if (`$tokens.Count -eq 1 -and `$tokens[0] -cmatch '^VANTA_GUARD_TOKEN=([A-Za-z0-9._~+/=-]+)`$') {
+        `$env:VANTA_GUARD_TOKEN = `$Matches[1]
+        if (-not `$env:VANTA_GUARD_URL) { `$env:VANTA_GUARD_URL = 'http://127.0.0.1:18791' }
     }
+}
+if ([bool]::Parse('$(-not $SkipGuard)') -and -not `$env:VANTA_GUARD_TOKEN) {
+    throw 'Required Guard token unavailable'
 }
 `$env:VANTA_HOST = '127.0.0.1'
 `$env:VANTA_PORT = '18789'

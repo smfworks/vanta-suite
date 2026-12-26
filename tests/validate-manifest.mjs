@@ -3,7 +3,9 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const root = new URL("..", import.meta.url).pathname;
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
 let failures = 0;
 const fail = (msg) => { failures++; console.error("FAIL  " + msg); };
 const pass = (msg) => console.log("PASS  " + msg);
@@ -37,6 +39,9 @@ const prime = m.components?.["vanta-prime"];
 const desk = m.components?.["vanta-desk"];
 const guard = m.components?.["vanta-guard"];
 
+const recipe = readFileSync(join(root, "recipes/prime-plus-desk.md"), "utf8");
+check(recipe.includes("release tag `" + prime?.source?.tag + "` (commit `" + prime?.source?.commit + "`)") &&
+  recipe.split(/\r?\n/).includes("git checkout " + prime?.source?.tag), "recipe matches Prime tag and commit");
 check(prime?.repository === "smfworks/vanta-prime", "vanta-prime repository");
 check(sha1.test(prime?.source?.commit ?? ""), "vanta-prime commit is a full SHA");
 check(prime?.bind === "127.0.0.1:18789", "vanta-prime binds 127.0.0.1:18789");

@@ -51,6 +51,7 @@ if ($SkipPrime) {
 } else {
     $primeArgs = @{}
     foreach ($k in $common.Keys) { $primeArgs[$k] = $common[$k] }
+    if ($SkipGuard) { $primeArgs.SkipGuard = $true }
     if ($SkipBuild) { $primeArgs.SkipBuild = $true }
     if ($PrimeDir) { $primeArgs.PrimeDir = $PrimeDir }
     & (Join-Path $PSScriptRoot 'install-prime.ps1') @primeArgs

@@ -1,10 +1,11 @@
 # macOS installer (launchd LaunchAgents)
 
-Installs the pinned Vanta Desk and Vanta Prime releases from [`../../suite.manifest.json`](../../suite.manifest.json) as per-user LaunchAgents, both bound to loopback only:
+Installs the pinned Vanta Desk, Vanta Guard, and Vanta Prime releases from [`../../suite.manifest.json`](../../suite.manifest.json) as per-user LaunchAgents, all bound to loopback only:
 
 | Component | LaunchAgent | Address |
 | --- | --- | --- |
 | Vanta Desk | `com.smfworks.vanta-desk` | `127.0.0.1:18790` |
+| Vanta Guard | `com.smfworks.vanta-guard` | `127.0.0.1:18791` |
 | Vanta Prime | `com.smfworks.vanta-prime` | `127.0.0.1:18789` |
 
 ## Requirements
@@ -20,7 +21,7 @@ git clone https://github.com/smfworks/vanta-suite.git
 cd vanta-suite
 
 ./installers/macos-launchd/install-suite.sh --dry-run   # show planned actions, change nothing
-./installers/macos-launchd/install-suite.sh             # Vanta Desk, then Vanta Prime wired to it
+./installers/macos-launchd/install-suite.sh             # Desk, Guard, then Prime
 ```
 
 `install-suite.sh` options: `--no-start` (write files but do not load the LaunchAgents), `--skip-desk`, `--skip-prime`, `--skip-build`, `--restart`, `--prime-dir <path>`, and `--manifest <path>`.
@@ -39,11 +40,14 @@ To install or update only Vanta Prime, for example when Vanta Desk is already in
 3. Creates `~/.config/vanta-desk/gateway.env` (mode `0600`) with a new random token only if the file is absent. An existing token is kept. The token is never printed.
 4. Installs the wrapper `~/.config/vanta-desk/run-vanta-desk.sh` and `~/Library/LaunchAgents/com.smfworks.vanta-desk.plist` when they differ from the templates.
 5. Loads `com.smfworks.vanta-desk`. If it is already loaded and none of its files changed, it is left running.
-6. **Vanta Prime.** Clones [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) into `~/src/vanta-prime` (or updates an existing clean checkout), checks out the pinned commit after confirming the pinned tag points to it, and runs `pnpm install --frozen-lockfile` and `pnpm build` when the source changed or no build exists. A checkout with uncommitted changes to tracked files is refused.
-7. Runs `vanta init` for `~/.vanta-prime` only if it is not initialized yet.
-8. Installs the wrapper `~/.config/vanta-prime/run-vanta-prime.sh` (mode `0700`) and `~/Library/LaunchAgents/com.smfworks.vanta-prime.plist`, loads `com.smfworks.vanta-prime`, and checks `http://127.0.0.1:18789/health`.
+6. **Vanta Guard.** Installs the pinned binary and registers the per-user login service on loopback port 18791 unless skipped.
+7. **Vanta Prime.** Clones [smfworks/vanta-prime](https://github.com/smfworks/vanta-prime) into `~/src/vanta-prime` (or updates an existing clean checkout), checks out the pinned commit after confirming the pinned tag points to it, and runs `pnpm install --frozen-lockfile` and `pnpm build` when the source changed or no build exists. A checkout with uncommitted changes to tracked files is refused.
+8. Runs `vanta init` for `~/.vanta-prime` only if it is not initialized yet.
+9. Installs the wrapper `~/.config/vanta-prime/run-vanta-prime.sh` (mode `0700`) and `~/Library/LaunchAgents/com.smfworks.vanta-prime.plist`, loads `com.smfworks.vanta-prime`, and checks `http://127.0.0.1:18789/health`.
 
-## How Vanta Prime reaches Vanta Desk
+## How Vanta Prime reaches Guard and Desk
+
+Guard installs before Prime and runs at login. Its installer preserves an existing `.config/vanta-guard/guard.env` under the user profile. Prime checks this file at every launch and refuses to start without a valid token. Use `--skip-guard` with the suite installer to skip Guard installation and make its token optional, or with the Prime installer alone to make the token optional. The suite uninstaller leaves Guard running. Stop and remove its login entry separately before deleting Guard files.
 
 The Vanta Prime wrapper loads `~/.config/vanta-desk/gateway.env` when that file exists and sets `VANTA_DESK_URL=http://127.0.0.1:18790`. The token is read at start time, so it is never stored in the LaunchAgent plist and never appears in process arguments. Vanta Prime accepts `VANTA_DESK_GATEWAY_TOKEN` and, as a fallback, `VANTA_DESK_TOKEN`.
 

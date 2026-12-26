@@ -22,6 +22,7 @@ MANIFEST="${VANTA_SUITE_MANIFEST:-${SUITE_ROOT}/suite.manifest.json}"
 
 DRY_RUN=0
 NO_START=0
+GUARD_REQUIRED=1
 SKIP_BUILD=0
 RESTART=0
 
@@ -43,6 +44,7 @@ Usage: install-prime.sh [--dry-run] [--no-start] [--skip-build] [--restart]
 
   --dry-run          Print the planned actions without changing anything
   --no-start         Install files but do not load or restart the LaunchAgent
+  --skip-guard       Make Guard credentials optional
   --skip-build       Do not run pnpm install/build (reuse an existing build)
   --restart          Restart the LaunchAgent even if nothing changed
   --prime-dir PATH   Vanta Prime checkout directory (default ~/src/vanta-prime)
@@ -61,6 +63,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=1; shift ;;
     --no-start) NO_START=1; shift ;;
+    --skip-guard) GUARD_REQUIRED=0; shift ;;
     --skip-build) SKIP_BUILD=1; shift ;;
     --restart) RESTART=1; shift ;;
     --prime-dir) [[ $# -ge 2 ]] || die "--prime-dir needs a path"; PRIME_DIR="$2"; shift 2 ;;
@@ -172,7 +175,7 @@ backup_if_present() {
 # Render the files that would be installed, so unchanged files can be detected.
 RENDERED_WRAPPER="${WORK_DIR}/run-vanta-prime.sh"
 RENDERED_PLIST="${WORK_DIR}/com.smfworks.vanta-prime.plist"
-sed -e "s|__NODE__|${NODE_BIN}|g" -e "s|__PRIME_DIR__|${PRIME_DIR}|g" \
+sed -e "s|__GUARD_REQUIRED__|${GUARD_REQUIRED}|g" -e "s|__NODE__|${NODE_BIN}|g" -e "s|__PRIME_DIR__|${PRIME_DIR}|g" \
   "${SCRIPT_DIR}/run-vanta-prime.sh" > "${RENDERED_WRAPPER}"
 sed -e "s|__HOME__|${HOME}|g" "${SCRIPT_DIR}/com.smfworks.vanta-prime.plist" > "${RENDERED_PLIST}"
 

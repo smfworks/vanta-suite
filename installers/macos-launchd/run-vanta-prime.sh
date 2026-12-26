@@ -30,16 +30,22 @@ if [ -r "${DESK_ENV_FILE}" ]; then
   fi
 fi
 
-if [ -r "${GUARD_ENV_FILE}" ]; then
-  set -a
-  # shellcheck source=/dev/null
-  . "${GUARD_ENV_FILE}"
-  set +a
-  if [ -n "${VANTA_GUARD_TOKEN:-}" ]; then
-    VANTA_GUARD_URL="${VANTA_GUARD_URL:-http://127.0.0.1:18791}"
-    export VANTA_GUARD_URL VANTA_GUARD_TOKEN
-  fi
+guard_required="__GUARD_REQUIRED__"
+unset VANTA_GUARD_TOKEN
+if [ -f "${GUARD_ENV_FILE}" ] && [ -r "${GUARD_ENV_FILE}" ]; then
+  VANTA_GUARD_TOKEN="$(sed -n 's/^VANTA_GUARD_TOKEN=//p' "${GUARD_ENV_FILE}")"
 fi
+case "${VANTA_GUARD_TOKEN:-}" in
+  ''|*[!A-Za-z0-9._~+/=-]*)
+    unset VANTA_GUARD_TOKEN
+    if [ "$guard_required" != 0 ]; then
+      echo "Required Guard token unavailable" >&2
+      exit 1
+    fi ;;
+  *)
+    VANTA_GUARD_URL="${VANTA_GUARD_URL:-http://127.0.0.1:18791}"
+    export VANTA_GUARD_URL VANTA_GUARD_TOKEN ;;
+esac
 
 VANTA_HOST=127.0.0.1
 VANTA_PORT=18789

@@ -36,6 +36,7 @@ Usage: install-suite.sh [--dry-run] [--no-start] [--skip-verify] [--manifest <pa
 
   --dry-run        Print the planned actions without changing anything
   --no-start       Install files but do not enable or start vanta-desk.service
+  --skip-guard     Skip Guard installation
   --skip-verify    Do not run the post-install /healthz and desk.doctor checks
   --manifest PATH  Use an alternate suite.manifest.json
   --help, -h       Show this help
@@ -128,6 +129,15 @@ backup_if_present() {
   fi
 }
 
+install_guard() {
+  [[ "${SKIP_GUARD}" -eq 0 ]] || return 0
+  local args=(--manifest "${MANIFEST}")
+  [[ "${DRY_RUN}" -eq 1 ]] && args+=(--dry-run)
+  [[ "${NO_START}" -eq 1 || "${HAVE_SYSTEMD:-1}" -eq 0 ]] && args+=(--no-start)
+  [[ "${SKIP_VERIFY}" -eq 1 ]] && args+=(--skip-verify)
+  "${SCRIPT_DIR}/install-guard.sh" "${args[@]}"
+}
+
 log "Backing up existing files (if any)"
 backup_if_present "${BIN_PATH}" "vanta-desk"
 backup_if_present "${UNIT_PATH}" "vanta-desk.service"
@@ -150,6 +160,7 @@ if [[ "${DRY_RUN}" -eq 1 ]]; then
     log "[dry-run] systemctl --user daemon-reload, enable and restart vanta-desk.service"
   fi
   log "[dry-run] verify http://${DESK_BIND}/healthz and desk.doctor"
+  install_guard
   log "[dry-run] no changes made"
   exit 0
 fi
@@ -224,6 +235,8 @@ else
   log "warning: systemd --user is not available; files were installed but no service was started"
 fi
 
+install_guard
+
 if [[ "${SKIP_VERIFY}" -eq 1 || "${NO_START}" -eq 1 || "${HAVE_SYSTEMD}" -eq 0 ]]; then
   log "Skipped post-install verification"
   exit 0
@@ -257,11 +270,3 @@ print("desk.doctor OK: version=%s protocol=%s adapter=%s readiness=%s" % (
 ' || die "desk.doctor check failed"
 
 log "Vanta Suite install complete."
-
-if [[ "${SKIP_GUARD}" -eq 0 && -x "${SCRIPT_DIR}/install-guard.sh" ]]; then
-  GUARD_ARGS=(--manifest "${MANIFEST}")
-  [[ "${DRY_RUN}" -eq 1 ]] && GUARD_ARGS+=(--dry-run)
-  [[ "${NO_START}" -eq 1 ]] && GUARD_ARGS+=(--no-start)
-  [[ "${SKIP_VERIFY}" -eq 1 ]] && GUARD_ARGS+=(--skip-verify)
-  "${SCRIPT_DIR}/install-guard.sh" "${GUARD_ARGS[@]}"
-fi

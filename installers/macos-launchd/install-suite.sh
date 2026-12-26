@@ -44,6 +44,7 @@ Usage: install-suite.sh [--dry-run] [--no-start] [--skip-desk] [--skip-prime]
   --dry-run          Print the planned actions without changing anything
   --no-start         Install files but do not load or restart LaunchAgents
   --skip-desk        Do not install or change Vanta Desk
+  --skip-guard       Skip Guard and make its credentials optional
   --skip-prime       Do not install or change Vanta Prime
   --skip-build       Passed to install-prime.sh: reuse an existing Vanta Prime build
   --restart          Passed to install-prime.sh: restart Vanta Prime even if unchanged
@@ -291,7 +292,8 @@ fi
 
 if [[ "${SKIP_GUARD}" -eq 1 ]]; then
   log "Skipping Vanta Guard (--skip-guard)"
-elif [[ -x "${SCRIPT_DIR}/install-guard.sh" ]]; then
+  PRIME_ARGS+=(--skip-guard)
+else
   GUARD_ARGS=(--manifest "${MANIFEST}")
   [[ "${DRY_RUN}" -eq 1 ]] && GUARD_ARGS+=(--dry-run)
   [[ "${NO_START}" -eq 1 ]] && GUARD_ARGS+=(--no-start)
